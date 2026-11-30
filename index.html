@@ -149,6 +149,10 @@ textarea{width:100%;min-height:110px;font-family:var(--font-mono);font-size:12.5
 .centry{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:8px;font-size:13px;padding:3px 0;align-items:baseline}
 .centry .cd{color:var(--muted,#667);font-family:var(--font-mono)}
 .centry .cn{overflow-wrap:anywhere}
+.tnote{font-size:12.5px;color:var(--muted,#667);margin:2px 0;overflow-wrap:anywhere}.tnote:before{content:'📝 ';opacity:.7}.tnote.sub{font-size:12px}
+.noteed{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}.noteed input{flex:1 1 180px;min-width:0}
+.lnnote input{width:100%;font-size:12.5px;margin:0 0 4px}
+.addgrid .wide{grid-column:1/-1}
 .centry em{font-style:normal;color:var(--muted,#667);font-size:12px}
 .ghead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-bottom:6px}
 .gname{border:0;background:transparent;font-family:var(--font-display);font-weight:600;font-size:16px;padding:0;text-align:left}
@@ -221,6 +225,7 @@ label.btn{cursor:pointer;display:inline-flex;align-items:center}
 .raw{font-size:11.5px;color:var(--muted);font-family:var(--font-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:1px 0 0}
 .card .raw{margin:3px 0 0}
 .rowmenu{display:flex;gap:8px;flex-wrap:wrap;padding:0 0 12px 70px}
+.fmenu{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.fsel{display:flex;align-items:center;gap:8px;font-size:13px}.fsel select{min-width:190px;max-width:100%}.fall{font-size:13px;display:flex;gap:6px;align-items:center}
 .fchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin:0 0 10px;scrollbar-width:thin}
 .fchip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:3px 12px;font-size:13px;white-space:nowrap}
 .fchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -802,7 +807,7 @@ const today=new Date(),todayKey=today.getFullYear()+'-'+String(today.getMonth()+
 const daysIn=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
 const monthShort=m=>new Date(m+'-01T12:00:00Z').toLocaleDateString('en-US',{month:'short',timeZone:'UTC'});
 const todayISO=todayKey+'-'+String(today.getDate()).padStart(2,'0');
-let addOpen=false,addF={date:todayISO,desc:'',amt:'',type:'out',cat:''};
+let addOpen=false,noteId=null,addF={date:todayISO,desc:'',amt:'',type:'out',cat:'',note:''};
 let renaming=null,expandedG=new Set(),collapsedG=new Set(),bankDel=null,editAcct=null,holdOpen=null,dashEdit=false,goalEdit=null,yearOpen=false,yearY=0,goalPanel=null,editInc=null,logInc=null,dispAsk=null,dispEdit=false,dsplit=null,arrange=false,delAsk=null,showInc=false,colG=new Set(),openCats=new Set();
 let editB=null,showEmpty=false,showTbl=false,actFilter='all',menuId=null,lcData=null,lcPin=null,wsel=null,wdrill=null;
 let view='activity',openId=null,draft=null,curMonth=null,imp=null,qText='',actAll=false,panelExtra=null,delId=null,wipe=false,backupText='',toastTimer=null,uid=0;
@@ -1208,7 +1213,7 @@ function addLine(){
   if(!name){toast('Give the item a name.');return}
   if(!(cents>0)){toast('Enter the item price as a dollar amount, like 4.99.');return}
   const t=find(openId),cat=a.cat||fallbackCat(t);
-  draft.lines.push({id:++uid,name,cents,cat,taxable:a.taxable!==false&&cat!=='Grocery'?true:a.taxable===true,tag:'',manual:true});
+  draft.lines.push(Object.assign({id:++uid,name,cents,cat,taxable:a.taxable!==false&&cat!=='Grocery'?true:a.taxable===true,tag:'',manual:true},(a.note||'').trim()?{note:a.note.trim().slice(0,200)}:{}));
   draft.add={cat:a.cat,taxable:a.taxable};render();
 }
 function addRemainder(){
@@ -1223,7 +1228,7 @@ function saveSplit(){
   const T=totals(draft.lines,draft.tax,t.cents);
   if(T.diff!==0||!draft.lines.length)return;
   const priced=priceLines(draft.lines,draft.tax);
-  t.split={lines:draft.lines.map(({name,cents,cat,taxable,manual,remainder})=>({name,cents,cat,taxable,manual,remainder})),tax:draft.tax};
+  t.split={lines:draft.lines.map(({name,cents,cat,taxable,manual,remainder,note})=>Object.assign({name,cents,cat,taxable,manual,remainder},note?{note}:{})),tax:draft.tax};
   t.allocations=rollup(priced);t.status='done';t.manual=true;
   if(draft.remember)draft.lines.forEach(l=>{if(!l.remainder)S.learned[nk(l.name)]=l.cat});
   let extra='';
@@ -1297,7 +1302,7 @@ function render(){
 
 function editorHTML(t){
   const priced=priceLines(draft.lines,draft.tax),T=totals(draft.lines,draft.tax,t.cents),a=draft.add||{};
-  const rows=priced.map((l,i)=>`<div class="ln"><span class="nm">${esc(l.name)}<button class="tbtn${l.taxable?' on':''}" type="button" data-act="tog" data-i="${i}" title="Taxable: click to toggle" aria-pressed="${l.taxable?'true':'false'}">T</button>${l.tag?'<em class="tag">remembered</em>':''}</span><span class="pr">${fmt(l.cents)}</span><select data-line="${i}" aria-label="Category for ${esc(l.name)}">${catOpts(l.cat)}</select><button class="x" type="button" data-act="rmline" data-i="${i}" aria-label="Remove ${esc(l.name)}">×</button></div>`).join('');
+  const rows=priced.map((l,i)=>`<div class="ln"><span class="nm">${esc(l.name)}<button class="tbtn${l.taxable?' on':''}" type="button" data-act="tog" data-i="${i}" title="Taxable: click to toggle" aria-pressed="${l.taxable?'true':'false'}">T</button>${l.tag?'<em class="tag">remembered</em>':''}</span><span class="pr">${fmt(l.cents)}</span><select data-line="${i}" aria-label="Category for ${esc(l.name)}">${catOpts(l.cat)}</select><button class="x" type="button" data-act="rmline" data-i="${i}" aria-label="Remove ${esc(l.name)}">×</button></div><div class="lnnote"><input type="text" data-lnote="${i}" maxlength="200" value="${esc(l.note||'')}" placeholder="Note for this item (optional)" aria-label="Note for ${esc(l.name)}"></div>`).join('');
   const chips=rollup(priced).map(r=>`<span class="chip">${esc(r.cat)} ${fmt(r.cents)}</span>`).join('');
   let status;
   if(!draft.lines.length) status=`<div class="status warn"><span>Paste receipt text or add items. They must add up to ${fmt(t.cents)}.</span></div>`;
@@ -1316,7 +1321,7 @@ function editorHTML(t){
     <div class="head"><span>${esc(t.desc)} · ${fd(t.date)}</span><span>${t.split?'Your split':'New split'}</span></div>
     ${scanBlock}${paste}${rows}
     <div class="ln"><span class="nm">Sales tax <small style="opacity:.65">shared over taxable (T) items</small></span><span class="pr"><input class="amt-in" id="taxin" type="text" inputmode="decimal" value="${(draft.tax/100).toFixed(2)}" aria-label="Sales tax in dollars"></span><span></span><span></span></div>
-    <div class="ln add"><input type="text" id="add-name" placeholder="Add an item" value="${esc(a.name||'')}" aria-label="Item name"><input class="amt-in" type="text" inputmode="decimal" id="add-amt" placeholder="0.00" value="${esc(a.amt||'')}" aria-label="Item price"><select id="add-cat" aria-label="Item category">${catOpts(a.cat||fallbackCat(t))}</select><span></span></div>
+    <div class="ln add"><input type="text" id="add-name" placeholder="Add an item" value="${esc(a.name||'')}" aria-label="Item name"><input class="amt-in" type="text" inputmode="decimal" id="add-amt" placeholder="0.00" value="${esc(a.amt||'')}" aria-label="Item price"><select id="add-cat" aria-label="Item category">${catOpts(a.cat||fallbackCat(t))}</select><span></span><input type="text" id="add-note" maxlength="200" placeholder="Note (optional)" value="${esc(a.note||'')}" aria-label="Item note" style="grid-column:1/-1"></div>
     <div class="foot" style="margin-top:2px"><label><input type="checkbox" id="add-tax"${a.taxable===false?'':' checked'}> Taxable</label><button class="btn small" type="button" data-act="addline">Add item</button></div>
     <div class="sum"><span>Items</span><span>${fmt(T.items)}</span><span>Tax</span><span>${fmt(T.tax)}</span><span class="big">Receipt total</span><span class="big">${fmt(T.total)}</span><span>Bank charge</span><span>${fmt(t.cents)}</span></div>
     ${status}
@@ -1621,7 +1626,7 @@ function viewBudgets(){
       :`<div class="actions">${tr.goal?`<span class="meta">Goal: ${fmt(tr.goal.target)} by ${monthLabel(tr.goal.by)}</span><button class="btn small" type="button" data-act="goaledit" data-name="${esc(c)}">Edit goal</button><button class="btn small ghost" type="button" data-act="goalrm" data-name="${esc(c)}">Remove goal</button>`:`<button class="btn small" type="button" data-act="goaledit" data-name="${esc(c)}">Set a savings goal</button>`}</div>`;
     const cset=`<div class="cset"><label class="field"><input type="checkbox" data-roll="${esc(c)}"${tr.roll?' checked':''}> Save up what I don't spend (it carries into next month)</label>${tr.roll?rollBaseHTML(c,tr):''}${gf}</div>`;
     const dflt=todayISO.startsWith(curMonth)?todayISO:curMonth+'-01';
-    const addBox=`<div class="cadd"><b>Add a charge to ${esc(c)}</b><div class="addgrid"><label>Date<input type="date" id="ca-date" value="${dflt}" min="${curMonth}-01" max="${curMonth}-${String(daysIn(curMonth)).padStart(2,'0')}"></label><label>Where<input type="text" id="ca-desc" placeholder="Chick-fil-A" autocomplete="off"></label><label>Amount<input type="text" id="ca-amt" inputmode="decimal" placeholder="0.00"></label></div><div class="actions" style="margin-top:6px"><button class="btn small primary" type="button" data-act="catadd" data-name="${esc(c)}">Add charge</button></div></div>`;
+    const addBox=`<div class="cadd"><b>Add a charge to ${esc(c)}</b><div class="addgrid"><label>Date<input type="date" id="ca-date" value="${dflt}" min="${curMonth}-01" max="${curMonth}-${String(daysIn(curMonth)).padStart(2,'0')}"></label><label>Where<input type="text" id="ca-desc" placeholder="Chick-fil-A" autocomplete="off"></label><label>Amount<input type="text" id="ca-amt" inputmode="decimal" placeholder="0.00"></label><label class="wide">Description (optional)<input type="text" id="ca-note" maxlength="200" placeholder="Amazon: dog food" autocomplete="off"></label></div><div class="actions" style="margin-top:6px"><button class="btn small primary" type="button" data-act="catadd" data-name="${esc(c)}">Add charge</button></div></div>`;
     const es=[];
     S.txs.forEach(t=>{
       if(!t.date.startsWith(curMonth)||t.status==='transfer'||t.status==='credit')return;
@@ -1630,7 +1635,7 @@ function viewBudgets(){
     });
     es.sort((x,y)=>y.t.date.localeCompare(x.t.date)||y.t.id-x.t.id);
     if(!es.length)return `<div class="catlist">${cset}${addBox}<p class="meta" style="margin:2px 0">Nothing in ${esc(c)} for ${monthLabel(curMonth)} yet.</p></div>`;
-    return `<div class="catlist">${cset}${addBox}${es.map(e=>`<div class="centry" role="listitem"><span class="cd">${fd(e.t.date)}</span><span class="cn">${esc(niceName(e.t.desc))}${e.part?`<em> · part of ${fmt(e.t.cents)}</em>`:''}${e.pending?'<em> · waiting for review</em>':''}${e.t.entered?'<em> · added by hand</em>':''}</span><span class="mono ca">${fmt(e.cents)}</span><button class="btn small ghost cx" type="button" data-act="catrm" data-id="${e.t.id}" title="${e.part?'Removes the whole charge, not just this part':'Remove this charge'}" aria-label="Remove ${esc(niceName(e.t.desc))} ${fmt(e.cents)}">Remove</button></div>`).join('')}</div>`;
+    return `<div class="catlist">${cset}${addBox}${es.map(e=>`<div class="centry" role="listitem"><span class="cd">${fd(e.t.date)}</span><span class="cn">${esc(niceName(e.t.desc))}${e.part?`<em> · part of ${fmt(e.t.cents)}</em>`:''}${e.pending?'<em> · waiting for review</em>':''}${e.t.entered?'<em> · added by hand</em>':''}${noteId===e.t.id?noteEditHTML(e.t):(e.t.note?`<div class="tnote">${esc(e.t.note)}</div>`:'')}</span><span class="mono ca">${fmt(e.cents)}</span><button class="btn small ghost cx" type="button" data-act="noteopen" data-id="${e.t.id}" aria-label="${e.t.note?'Edit':'Add'} description for ${esc(niceName(e.t.desc))}">${e.t.note?'Edit note':'Note'}</button><button class="btn small ghost cx" type="button" data-act="catrm" data-id="${e.t.id}" title="${e.part?'Removes the whole charge, not just this part':'Remove this charge'}" aria-label="Remove ${esc(niceName(e.t.desc))} ${fmt(e.cents)}">Remove</button></div>`).join('')}</div>`;
   };
   const catList=()=>'';
   if(openCats.size){const c0=[...openCats][0];if(S.cats.includes(c0))panelExtra={key:'cat'+c0,title:c0,html:catListBody(c0)+`<div class="actions"><button class="btn primary" type="button" data-act="panelclose">Done</button></div>`}}
@@ -1739,9 +1744,10 @@ function pillOf(t){
   if(t.manual)return ['Assigned',''];
   return ['Auto',''];
 }
+function noteEditHTML(t){return `<div class="noteed"><input type="text" id="note-in" maxlength="200" value="${esc(t.note||'')}" placeholder="Amazon: dog food, or where we went" aria-label="Description for ${esc(niceName(t.desc))}" autocomplete="off"><button class="btn small primary" type="button" data-act="notesave" data-id="${t.id}">Save</button><button class="btn small ghost" type="button" data-act="notecancel">Cancel</button></div>`}
 function actList(){
   const q=qText.trim().toUpperCase(),qn=q.replace(/[$,]/g,'');
-  let list=S.txs.filter(t=>(actAll||t.date.startsWith(curMonth))&&(!q||t.desc.toUpperCase().includes(q)||niceName(t.desc).toUpperCase().includes(q)||(/^\d*\.?\d+$/.test(qn)&&(Math.abs(t.cents)/100).toFixed(2).includes(qn)))).sort(byDate);
+  let list=S.txs.filter(t=>(actAll||t.date.startsWith(curMonth))&&(!q||t.desc.toUpperCase().includes(q)||niceName(t.desc).toUpperCase().includes(q)||(t.note||'').toUpperCase().includes(q)||((t.split&&t.split.lines)||[]).some(l=>(l.name||'').toUpperCase().includes(q)||(l.note||'').toUpperCase().includes(q))||(/^\d*\.?\d+$/.test(qn)&&(Math.abs(t.cents)/100).toFixed(2).includes(qn)))).sort(byDate);
   if(actFilter==='review')list=list.filter(t=>t.status==='review'||t.status==='guess');
   else if(actFilter==='week'){const ref=curMonth===todayKey?todayISO:curMonth+'-'+String(daysIn(curMonth)).padStart(2,'0'),dd=new Date(ref+'T12:00:00Z');dd.setUTCDate(dd.getUTCDate()-6);const cut=dd.toISOString().slice(0,10);list=list.filter(t=>t.date>=cut&&t.date<=ref)}
   else if(actFilter==='in')list=list.filter(t=>t.cents<0);
@@ -1762,9 +1768,10 @@ function actList(){
     if(t.status==='transfer')items.push(`<button class="btn small" type="button" data-act="untransfer" data-id="${t.id}">Count as spending</button>`);
     else if(t.status!=='credit'&&t.status!=='review')items.push(`<button class="btn small" type="button" data-act="transfer" data-id="${t.id}">Mark as transfer</button>`);
     if(t.status==='credit'){items.push(`<button class="btn small" type="button" data-act="refund" data-id="${t.id}">Count as a refund</button>`);if(t.cents<0)items.push(t.extra?`<button class="btn small" type="button" data-act="unextra" data-id="${t.id}">Not disposable income</button>`:`<button class="btn small" type="button" data-act="extrainc" data-id="${t.id}">Disposable income</button>`)}
+    items.push(`<button class="btn small" type="button" data-act="noteopen" data-id="${t.id}">${t.note?'Edit description':'Add description'}</button>`);
     items.push(delId===t.id?`<button class="btn small danger on" type="button" data-act="del" data-id="${t.id}">Confirm remove</button>`:`<button class="btn small danger" type="button" data-act="del" data-id="${t.id}">Remove</button>`);
     const note=t.status==='transfer'?'Moved between your own accounts, so it is not counted as spending.':(t.status==='credit'?'Money in. Not counted as spending.':'');
-    return `<div class="arow"><span class="d">${fd(t.date)}</span><div class="who"><button class="catbtn" type="button" data-act="store" data-name="${esc(niceName(t.desc))}" title="See every charge at ${esc(niceName(t.desc))}"><b>${esc(niceName(t.desc))}</b></button><div class="raw" title="${esc(t.desc)}">${esc(t.desc)}</div>${note&&t.status==='transfer'?`<div style="font-size:12.5px">${note}</div>`:''}<div class="catline">${cat}</div></div><span class="amt${t.cents<0?' neg':''}" style="font-size:15px">${fmt(t.cents)}</span><button class="btn small ghost more" type="button" data-act="menu" data-id="${t.id}" aria-expanded="${menuId===t.id}" aria-label="More actions for ${esc(niceName(t.desc))}">⋯</button></div>${menuId===t.id?`<div class="rowmenu">${items.join('')}</div>`:''}`;
+    return `<div class="arow"><span class="d">${fd(t.date)}</span><div class="who"><button class="catbtn" type="button" data-act="store" data-name="${esc(niceName(t.desc))}" title="See every charge at ${esc(niceName(t.desc))}"><b>${esc(niceName(t.desc))}</b></button><div class="raw" title="${esc(t.desc)}">${esc(t.desc)}</div>${noteId===t.id?noteEditHTML(t):(t.note?`<div class="tnote">${esc(t.note)}</div>`:'')}${(t.split&&t.split.lines||[]).some(l=>l.note)?`<div class="tnote sub">${t.split.lines.filter(l=>l.note).map(l=>esc(l.name)+': '+esc(l.note)).join(' · ')}</div>`:''}${note&&t.status==='transfer'?`<div style="font-size:12.5px">${note}</div>`:''}<div class="catline">${cat}</div></div><span class="amt${t.cents<0?' neg':''}" style="font-size:15px">${fmt(t.cents)}</span><button class="btn small ghost more" type="button" data-act="menu" data-id="${t.id}" aria-expanded="${menuId===t.id}" aria-label="More actions for ${esc(niceName(t.desc))}">⋯</button></div>${menuId===t.id?`<div class="rowmenu">${items.join('')}</div>`:''}`;
   }).join('');
 }
 function addManual(){
@@ -1775,11 +1782,12 @@ function addManual(){
   const snap=snapshot();
   const out=f.type!=='in',c=out?cents:-cents;
   const t={id:++S.seq,date:f.date,desc,cents:c,manual:false,entered:true};
+  const nt=(f.note||'').trim().slice(0,200);if(nt)t.note=nt;
   if(f.cat&&S.cats.includes(f.cat))Object.assign(t,{allocations:[{cat:f.cat,cents:c}],status:'done',manual:true,split:null});
   else Object.assign(t,evaluateTx(t,S));
   S.txs.push(t);
   curMonth=f.date.slice(0,7);actFilter='all';qText='';
-  addF={date:f.date,desc:'',amt:'',type:f.type,cat:''};
+  addF={date:f.date,desc:'',amt:'',type:f.type,cat:'',note:''};
   const where=niceName(desc);
   const how=t.status==='review'?'It needs a category, so it is waiting in Review.':(t.status==='guess'?`Guessed ${t.allocations[0].cat}. Confirm it in Review.`:(t.status==='credit'?'Counted as money in, not spending.':`Filed under ${t.allocations.map(a=>a.cat).join(', ')}.`));
   commit();toast(`Added ${fmt(Math.abs(c))} ${out?'at':'from'} ${where}. ${how}`,snap);
@@ -1795,6 +1803,7 @@ function addFormHTML(){
     <label>Where<input type="text" id="af-desc" list="af-list" value="${esc(addF.desc)}" placeholder="Chick-fil-A" autocomplete="off"><datalist id="af-list">${list}</datalist></label>
     <label>Amount<input type="text" id="af-amt" inputmode="decimal" value="${esc(addF.amt)}" placeholder="0.00"></label>
     <label>Category<select id="af-cat"><option value="">Let Itemwise decide</option>${catOpts(addF.cat)}</select></label>
+    <label class="wide">Description (optional)<input type="text" id="af-note" maxlength="200" value="${esc(addF.note||'')}" placeholder="Amazon: dog food, or dinner with the Smiths" autocomplete="off"></label>
    </div>
    <div class="radios"><label><input type="radio" name="aftype" value="out" data-aftype${addF.type!=='in'?' checked':''}> Money out (spending)</label><label><input type="radio" name="aftype" value="in" data-aftype${addF.type==='in'?' checked':''}> Money in (refund or deposit)</label></div>
    <div class="actions" style="margin-top:6px"><button class="btn primary" type="button" data-act="addgo">Add charge</button></div></section>`;
@@ -1807,7 +1816,7 @@ function viewActivity(){
   const cats=S.cats.filter(c=>mm.some(t=>(t.allocations||[]).some(a=>a.cat===c)));
   const chip=(f,l)=>`<button class="fchip" type="button" data-act="afilter" data-f="${esc(f)}" aria-pressed="${actFilter===f}">${esc(l)}</button>`;
   const af=addFormHTML();
-  return (addOpen?af:'')+(rv?`<h3 class="sechead">To review</h3>${rv}<h3 class="sechead">All charges</h3>`:'')+(addOpen?'':af)+`<div class="afilters"><div class="searchrow"><input type="search" id="q" placeholder="Search a store or an amount" value="${esc(qText)}" aria-label="Search charges"><button class="btn small ghost" type="button" data-act="qclear">Reset</button></div><div class="fchips" role="group" aria-label="Filter charges">${chip('all','All')}${nReview?chip('review','Needs a look ('+nReview+')'):''}${chip('week','This week')}${chip('in','Money in')}${chip('split','Splits')}<button class="fchip" type="button" data-act="aall" aria-pressed="${actAll}">All months</button>${cats.map(c=>chip(c,c)).join('')}</div></div>
+  return (addOpen?af:'')+(rv?`<h3 class="sechead">To review</h3>${rv}<h3 class="sechead">All charges</h3>`:'')+(addOpen?'':af)+`<div class="afilters"><div class="searchrow"><input type="search" id="q" placeholder="Search a store, a note or an amount" value="${esc(qText)}" aria-label="Search charges"><button class="btn small ghost" type="button" data-act="qclear">Reset</button></div><div class="fmenu"><label class="fsel">Show<select id="afsel" aria-label="Filter charges"><option value="all"${actFilter==='all'?' selected':''}>Everything</option>${nReview?`<option value="review"${actFilter==='review'?' selected':''}>Needs a look (${nReview})</option>`:''}<option value="week"${actFilter==='week'?' selected':''}>This week</option><option value="in"${actFilter==='in'?' selected':''}>Money in</option><option value="split"${actFilter==='split'?' selected':''}>Splits</option>${cats.length?`<optgroup label="By category">${cats.map(c=>`<option value="${esc(c)}"${actFilter===c?' selected':''}>${esc(c)}</option>`).join('')}</optgroup>`:''}</select></label><label class="fall"><input type="checkbox" data-act="aall" ${actAll?'checked':''}> All months</label></div></div></div>
   <section class="card" id="alist">${actList()}</section>`;
 }
 
@@ -2158,15 +2167,15 @@ const TOUR=[
  {n:'Welcome',tab:'overview',t:'Welcome to Itemwise',b:`<p>Itemwise tracks where your money goes against a plan you set. This tour covers everything it can do, in about two minutes.</p><p><b>Already know a part?</b> Tap any topic below to jump to it, or Skip the tour. You can reopen it any time from <b>More › How it works</b>${window.ITEMWISE_CONFIG?' or the Settings gear':''}.</p>`},
  {n:'Home',tab:'overview',t:'Home: where you stand',b:`<ul><li>The ring shows how much is left to spend this month.</li><li>Cards below show net worth, money available, income, spending, goals and more.</li><li>Tap <b>Customize</b> to choose which cards show, put them in order, or pick a ready-made set.</li><li>Tap any dot on the net worth line to see that day.</li></ul>`},
  {n:'Budgets',tab:'budgets',t:'Budgets: give every dollar a job',b:`<ul><li>Add your paychecks under <b>income lines</b>, then give each category a planned amount. Tap an amount to change it.</li><li>When income minus plans is $0, every dollar has a job.</li><li>Each bar shows spent so far, a marker for an even pace, and about how much you can spend per day.</li><li>Use the month arrows at the top to look at any month.</li></ul>`},
- {n:'Categories',tab:'budgets',t:'Tap a category for its popup',b:`<ul><li><b>Add a charge</b> by hand, for example cash you spent, right inside the category.</li><li><b>Remove</b> a charge from the list. Undo appears for a few seconds.</li><li><b>Save up what I don't spend</b> carries leftovers into next month.</li><li><b>Set a savings goal</b> with a target and a date.</li></ul>`},
+ {n:'Categories',tab:'budgets',t:'Tap a category for its popup',b:`<ul><li><b>Add a charge</b> by hand, for example cash you spent, with an optional description, right inside the category.</li><li><b>Remove</b> a charge from the list. Undo appears for a few seconds.</li><li><b>Save up what I don't spend</b> carries leftovers into next month.</li><li><b>Set a savings goal</b> with a target and a date.</li></ul>`},
  {n:'Goals',tab:'budgets',t:'Save for something specific',b:`<ul><li>Tap <b>New goal</b> on Budgets for a house, a car, a trip or anything else. Give it an amount and a date.</li><li>Itemwise shows how much to put away each month and whether you are on track.</li><li>Add money by hand, or pick a savings category and everything you file there counts automatically.</li></ul>`},
  {n:'Year goals',tab:'budgets',t:'Plan the year',b:`<ul><li>Tap <b>Plan the year</b> on Budgets (or More) to set savings goals for the whole year.</li><li>Itemwise looks at what you set aside in past months and suggests amounts: the same as last year, your pace plus 10%, or your plan times 12.</li><li>It shows what that means per month, and fills in your goals when you save.</li><li>In November to February it also offers this on its own.</li></ul>`},
  {n:'Charts',tab:'budgets',t:'Charts you can explore',b:`<ul><li><b>Month so far:</b> hover, drag or tap the line to pin a day. You see what was spent up to that day and that day's charges.</li><li><b>Where the money went:</b> switch between List, Pie and By day. The Pie can show your plan, what you spent, or spending grouped by theme (all food together, all subscriptions, all AI, all savings) and lets you break a theme down. Tap a slice, bar or row for details.</li><li>Trends show each category over the last few months.</li></ul>`},
  {n:'Add (+)',tab:'overview',spot:'#fab',pos:'top',t:'The + button adds anything, fast',b:`<p>The round <b>+</b> button, bottom right, is on every screen.</p><ul><li>Add a charge that isn't in your bank file yet.</li><li>Log income that arrived.</li><li>Jump to importing a bank file or a receipt.</li></ul>`},
  {n:'Import',tab:'import',t:'Import: bring in your charges',b:`<p>Download a CSV of recent transactions from your bank's website and choose it here. Itemwise guesses the columns, you check them, and it adds only charges it hasn't seen, so importing the same file twice adds nothing.</p>${window.ITEMWISE_CONFIG?'<p>On the website you can also link your bank in Settings so charges arrive on their own.</p>':''}`},
- {n:'Transactions',tab:'activity',t:'Transactions: find and fix',b:`<ul><li><b>Search</b> a store or an amount, or use the chips: Needs a look, This week, Money in, Splits, or any category.</li><li><b>All months</b> searches everything, not just this month.</li><li>Tap a <b>store name</b> to see every charge there, in every month.</li><li>Tap a charge to change its category or split it.</li></ul>`},
+ {n:'Transactions',tab:'activity',t:'Transactions: find and fix',b:`<ul><li><b>Add a description</b> to any charge with the <b>⋯</b> menu, like “Amazon: dog food” or where you went. It shows under the store and is searchable.</li><li><b>Search</b> a store, a note or an amount, or open the one <b>Show</b> menu to pick Needs a look, This week, Money in, Splits, or any category.</li><li><b>All months</b> searches everything, not just this month.</li><li>Tap a <b>store name</b> to see every charge there, in every month.</li><li>Tap a charge to change its category or split it.</li></ul>`},
  {n:'Review',tab:'activity',t:'Review: one card at a time',b:`<ul><li>Charges Itemwise can't file on its own show up one at a time. Tap a category and it moves on.</li><li>Guesses wait for a quick confirm.</li><li>Tick <b>Remember this store</b> and the next charge there files itself (these are your Rules).</li><li>Prefer a list? Choose <b>See all as a list</b>.</li></ul>`},
- {n:'Splits',tab:'activity',t:'Split a receipt by item',b:`<ul><li>A Walmart or Target charge can be split across categories: groceries, household, fun.</li><li>Paste the receipt text${window.ITEMWISE_CONFIG?' or add a photo':''} and Itemwise lists the items. Tax is shared fairly across them.</li><li>The split must add up to the charge, and Itemwise tells you if it doesn't.</li></ul>`},
+ {n:'Splits',tab:'activity',t:'Split a receipt by item',b:`<ul><li>A Walmart or Target charge can be split across categories: groceries, household, fun.</li><li>Paste the receipt text${window.ITEMWISE_CONFIG?' or add a photo':''} and Itemwise lists the items. Tax is shared fairly across them.</li><li>Give each item its own <b>note</b> if you like.</li><li>The split must add up to the charge, and Itemwise tells you if it doesn't.</li></ul>`},
  {n:'Money in',tab:'activity',t:'Money in: refunds, deposits and paychecks',b:`<ul><li>Log a paycheck against an income line when it arrives.</li><li>A refund or a Venmo or Zelle deposit can go back into a category, or count as <b>disposable income</b>.</li><li>Transfers between your own accounts are left out of spending.</li></ul>`},
  {n:'Accounts',tab:'accounts',t:'Accounts: net worth',b:`<ul><li>Add bank, savings, investment and debt balances. Update them now and then.</li><li>For investments you can load a holdings file to see your biggest positions.</li><li>Each saved balance adds a point to the net worth line on Home.</li></ul>`},
  {n:'The Tally',tab:'overview',spot:'#tally',t:'The Tally: your month in review',b:`<p>The purple banner near the top opens a short story of how the month went: spending, wins, biggest places and a few facts. A <b>New</b> tag shows near month end. Watch it any time from the banner, Budgets or More.</p>`},
@@ -2660,7 +2669,8 @@ document.addEventListener('click',e=>{
       if(!(cents>0)){toast('Enter an amount like 12.50.');break}
       if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!date.startsWith(curMonth)){toast('Pick a date in '+monthLabel(curMonth)+'.');break}
       const snap=snapshot();
-      S.txs.push({id:++S.seq,date,desc,cents,manual:true,entered:true,status:'done',split:null,allocations:[{cat:c,cents}]});
+      const cn=$('#ca-note'),ntx=cn?cn.value.trim().slice(0,200):'';
+      S.txs.push(Object.assign({id:++S.seq,date,desc,cents,manual:true,entered:true,status:'done',split:null,allocations:[{cat:c,cents}]},ntx?{note:ntx}:{}));
       commit();toast(`Added ${fmt(cents)} at ${niceName(desc)} to ${c}.`,snap);
       const nx=$('#ca-desc');if(nx)nx.focus();break}
     case 'catrm':{const t=find(id);if(t){const snap=snapshot();if(!t.entered){S.dismissed=S.dismissed||[];S.dismissed.push({date:t.date,desc:t.desc,cents:t.cents})}S.txs=S.txs.filter(x=>x.id!==id);commit();toast(`Removed ${niceName(t.desc)} (${fmt(t.cents)}).`+(t.entered?'':' It will not come back if you import the same file.'),snap)}break}
@@ -2668,6 +2678,9 @@ document.addEventListener('click',e=>{
     case 'qclear':qText='';actFilter='all';actAll=false;render();break;
     case 'aall':actAll=!actAll;render();break;
     case 'panelclose':panelClose();break;
+    case 'noteopen':noteId=id;menuId=null;render();{const i=$('#note-in');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}break;
+    case 'notesave':{const t=find(id),i=$('#note-in');if(t&&i){const snap=snapshot(),v=i.value.trim().slice(0,200);if(v)t.note=v;else delete t.note;noteId=null;commit();toast(v?'Description saved.':'Description removed.',snap)}break}
+    case 'notecancel':noteId=null;render();break;
     case 'menu':menuId=(menuId===id?null:id);render();break;
     case 'confirmguess':confirmGuesses();break;
     case 'defaultall':defaultMixed();break;
@@ -2708,6 +2721,10 @@ document.addEventListener('input',e=>{
   if(id==='csvtext'){imp=imp||{};imp.text=e.target.value;return}
   if(id==='af-desc'){addF.desc=e.target.value;return}
   if(id==='af-amt'){addF.amt=e.target.value;return}
+  if(id==='af-note'){addF.note=e.target.value;return}
+  if(id==='note-in'){return}
+  if(e.target.dataset&&e.target.dataset.lnote!==undefined){const l=draft&&draft.lines[+e.target.dataset.lnote];if(l)l.note=e.target.value.slice(0,200);return}
+  if(id==='add-note'){draft.add.note=e.target.value;return}
   if(id==='af-date'){addF.date=e.target.value;return}
   if(!draft)return;
   draft.add=draft.add||{};
@@ -2719,8 +2736,9 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&editB!==null){editB=null;render()}
   if(e.key==='Enter'&&e.target.id==='ren-in'){e.preventDefault();const bt=document.querySelector('[data-act="rensave"]');if(bt)bt.click()}
   if(e.key==='Escape'&&e.target.id==='ren-in'){renaming=null;render()}
-  if(e.key==='Enter'&&(e.target.id==='ca-desc'||e.target.id==='ca-amt')){e.preventDefault();const bt=document.querySelector('[data-act="catadd"]');if(bt)bt.click()}
-  if(e.key==='Enter'&&(e.target.id==='af-desc'||e.target.id==='af-amt')){e.preventDefault();addManual()}
+  if(e.key==='Enter'&&e.target.id==='note-in'){e.preventDefault();const bt=document.querySelector('[data-act="notesave"]');if(bt)bt.click();return}
+  if(e.key==='Enter'&&(e.target.id==='ca-desc'||e.target.id==='ca-amt'||e.target.id==='ca-note')){e.preventDefault();const bt=document.querySelector('[data-act="catadd"]');if(bt)bt.click()}
+  if(e.key==='Enter'&&(e.target.id==='af-desc'||e.target.id==='af-amt'||e.target.id==='af-note')){e.preventDefault();addManual()}
   if(e.key==='Enter'&&(e.target.id==='newincname'||e.target.id==='newincamt')){e.preventDefault();const b=document.querySelector('[data-act="addinc"]');if(b)b.click()}
 });
 function lcPlace(d,op){
@@ -2776,6 +2794,7 @@ document.addEventListener('change',e=>{
     if(el.checked){tr.roll=true;tr.rollFrom=tr.rollFrom||todayKey}else{tr.roll=false;delete tr.rollFrom}
     if(!tr.roll&&!tr.goal)delete S.track[c];
     commit();return}
+  if(id==='afsel'){actFilter=el.value;render();const x=$('#afsel');if(x)x.focus();return}
   if(id==='af-cat'){addF.cat=el.value;return}
   if(id==='af-date'){addF.date=el.value;return}
   if(d.aftype!==undefined){addF.type=el.value;return}
