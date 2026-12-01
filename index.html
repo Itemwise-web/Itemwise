@@ -46,6 +46,7 @@ a{color:var(--accent)}
 
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.topact{display:flex;gap:8px;flex-wrap:wrap;flex-basis:100%}
 .brand h1{font-size:24px;letter-spacing:-.01em}
 .demo-tag{font-size:12px;color:var(--muted)}
 .btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 12px;font-size:14px;font-weight:500}
@@ -259,8 +260,8 @@ table.prev td.r,table.prev th.r{text-align:right}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 @media (max-width:680px){
   .wrap{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
-  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;background:var(--surface);border-top:1px solid var(--line);border-bottom:0;justify-content:space-around;gap:0;padding-bottom:env(safe-area-inset-bottom,0px);overflow:visible}
-  .tabs a{flex:1;justify-content:center;padding:12px 2px 11px;font-size:13px;border-bottom:0;border-top:2px solid transparent;margin:0;position:relative}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;background:var(--surface);border-top:1px solid var(--line);border-bottom:0;justify-content:flex-start;gap:0;padding-bottom:env(safe-area-inset-bottom,0px);overflow-x:auto;overflow-y:hidden}
+  .tabs a{flex:1 0 auto;justify-content:center;padding:12px 11px 11px;font-size:13px;white-space:nowrap;border-bottom:0;border-top:2px solid transparent;margin:0;position:relative}
   .tabs a[aria-current="page"]{border-top-color:var(--accent)}
   .tabs .only-d{display:none}.tabs .only-m{display:flex}
   .toast{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
@@ -436,6 +437,7 @@ button.crow:hover,button.crow.sel{background:var(--accent-soft)}
 <div class="wrap">
   <header class="top">
     <div class="brand"><h1>Itemwise</h1><span class="demo-tag" id="tag">Your data stays in this browser. No bank link, no account.</span></div>
+    <div class="topact" id="topact"><button class="btn small" type="button" data-act="openarrange">✎ Customize boxes, categories and tabs</button><button class="btn small ghost" type="button" data-act="tour" id="howbtn">How it works</button></div>
   </header>
   <div id="notice"></div>
   <div class="monthbar" id="monthbar"></div>
@@ -808,7 +810,7 @@ const daysIn=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
 const monthShort=m=>new Date(m+'-01T12:00:00Z').toLocaleDateString('en-US',{month:'short',timeZone:'UTC'});
 const todayISO=todayKey+'-'+String(today.getDate()).padStart(2,'0');
 let addOpen=false,noteId=null,addF={date:todayISO,desc:'',amt:'',type:'out',cat:'',note:'',pend:false};
-let renaming=null,expandedG=new Set(),collapsedG=new Set(),bankDel=null,editAcct=null,holdOpen=null,dashEdit=false,goalEdit=null,yearOpen=false,yearY=0,goalPanel=null,editInc=null,logInc=null,dispAsk=null,dispEdit=false,dsplit=null,arrange=false,delAsk=null,showInc=false,colG=new Set(),openCats=new Set();
+let gDelAsk=null,renaming=null,expandedG=new Set(),collapsedG=new Set(),bankDel=null,editAcct=null,holdOpen=null,dashEdit=false,goalEdit=null,yearOpen=false,yearY=0,goalPanel=null,editInc=null,logInc=null,dispAsk=null,dispEdit=false,dsplit=null,arrange=false,delAsk=null,showInc=false,colG=new Set(),openCats=new Set();
 let editB=null,showEmpty=false,showTbl=false,actFilter='all',menuId=null,lcData=null,lcPin=null,wsel=null,wdrill=null;
 let view='activity',openId=null,draft=null,curMonth=null,imp=null,qText='',actAll=false,panelExtra=null,delId=null,wipe=false,backupText='',toastTimer=null,uid=0;
 const $=s=>document.querySelector(s);
@@ -867,7 +869,7 @@ function deleteCat(n){
 }
 function groupedCats(){
   const seen=new Set(),out=[];
-  (S.groups||[]).forEach(g=>{const cs=g.cats.filter(c=>S.cats.includes(c));cs.forEach(c=>seen.add(c));if(cs.length)out.push([g.name,cs])});
+  (S.groups||[]).forEach(g=>{const cs=g.cats.filter(c=>S.cats.includes(c));cs.forEach(c=>seen.add(c));if(cs.length||(typeof arrange!=='undefined'&&arrange))out.push([g.name,cs])});
   const rest=S.cats.filter(c=>!seen.has(c));if(rest.length)out.push(['Other',rest]);
   return out;
 }
@@ -947,7 +949,7 @@ function niceName(desc){
 }
 const STARTER=true;
 const groupOpen0=(g,gp,gs)=>!STARTER||arrange||expandedG.has(g)||(!collapsedG.has(g)&&(gp>0||gs>0));
-const VIEWS=[['overview','Overview'],['budgets','Budgets'],['activity','Activity'],['review','Review'],['import','Import'],['accounts','Accounts'],['rules','Rules'],['data','Data'],['more','More'],['tabs','Customize tabs']];
+const VIEWS=[['overview','Overview'],['budgets','Budgets'],['activity','Activity'],['review','Review'],['import','Import'],['accounts','Accounts'],['rules','Rules'],['data','Data']];
 const byDate=(a,b)=>b.date.localeCompare(a.date)||(b.id-a.id);
 let undoSnap=null;
 const snapshot=()=>JSON.stringify(S);
@@ -1290,17 +1292,16 @@ function tabCfg(){
   if(order.every(k=>hidden.includes(k)))hidden.length=0;
   return {order,hidden};
 }
-/* The first four tabs you keep show in a phone's bottom bar; the rest wait under More. A computer shows every tab you keep, in your order. */
+/* Every tab you keep shows, in your order. Hide the ones you do not use in Budgets, Edit boxes, categories and tabs. */
 function renderTabs(){
-  const n=lookCount(),{order,hidden}=tabCfg(),vis=order.filter(k=>!hidden.includes(k)),inBar=vis.slice(0,BAR_N),over=order.filter(k=>!inBar.includes(k));
-  let h=inBar.map(k=>`<a href="#${k}"${k===view?' aria-current="page"':''}>${TAB_LABELS[k]}${k==='activity'&&n?`<span class="count">${n}</span>`:''}</a>`).join('');
-  const moreCur=view==='more'||view==='tabs'||over.includes(view);
-  h+=`<a href="#more"${moreCur?' aria-current="page"':''}>More</a>`;
+  const n=lookCount(),{order,hidden}=tabCfg(),vis=order.filter(k=>!hidden.includes(k));
+  let h=vis.map(k=>`<a href="#${k}"${k===view?' aria-current="page"':''}>${TAB_LABELS[k]}${k==='activity'&&n?`<span class="count">${n}</span>`:''}</a>`).join('');
   $('#tabs').innerHTML=h;
+  const hb=$('#howbtn');if(hb&&window.ITEMWISE_CONFIG)hb.style.display='none';
 }
 function render(){
   ensureMonth();renderNotice();renderMonthbar();renderTally();renderStrip();renderTabs();
-  const fn={tabs:viewTabs,overview:viewOverview,accounts:viewAccounts,review:viewReview,budgets:viewBudgets,activity:viewActivity,import:viewImport,rules:viewRules,data:viewData,more:viewMore}[view]||viewReview;
+  const fn={overview:viewOverview,accounts:viewAccounts,review:viewReview,budgets:viewBudgets,activity:viewActivity,import:viewImport,rules:viewRules,data:viewData}[view]||viewReview;
   panelExtra=null;if(view!=='budgets'){yearOpen=false;goalPanel=null}
   $('#view').innerHTML=fn();
   renderPanel();
@@ -1710,7 +1711,7 @@ function viewBudgets(){
     :`<section class="card" style="margin-bottom:16px;border-color:var(--accent)"><div class="ghead"><h3 style="margin:0">Get set up</h3><button class="btn small ghost" type="button" data-act="setuptoggle" aria-label="Hide the setup guide">Hide</button></div><div role="img" aria-label="${nDone} of ${setupSteps.length} steps done" style="height:6px;border-radius:3px;background:var(--line);margin:8px 0 10px;overflow:hidden"><div style="width:${nDone/setupSteps.length*100}%;height:100%;background:var(--accent)"></div></div>${setupSteps.map((x,i)=>`<div class="incrow" style="flex-wrap:wrap"><span><b style="color:${x[0]?'var(--ok)':'var(--neutral)'}">${x[0]?'✓':'○'}</b> ${i+1}. <b>${x[1]}</b><br><span class="meta">${x[2]}</span></span><span>${x[0]?'':x[3]}</span></div>`).join('')}</section>`):'';
   const groupOpen=(g,gp,gs)=>!STARTER||arrange||expandedG.has(g)||(!collapsedG.has(g)&&(gp>0||gs>0));
   const groupCards=groupedCats().map(([g,cs],gi)=>{
-    if(arrange){const gp0=sum(cs.map(c=>B[c]||0));return `<section class="card" style="margin-bottom:16px"><div class="ghead"><h3 style="margin:0">${esc(g)}</h3><span class="gsum"><span class="meta">${fmt(gp0)}</span><button class="btn small ghost" type="button" data-act="renstart" data-kind="group" data-name="${esc(g)}">Rename</button><button class="btn small ghost" type="button" data-act="gup" data-g="${esc(g)}"${gi?'':' disabled'} aria-label="Move ${esc(g)} box up">▲</button><button class="btn small ghost" type="button" data-act="gdown" data-g="${esc(g)}"${gi<gnames.length-1?'':' disabled'} aria-label="Move ${esc(g)} box down">▼</button></span></div>${renaming&&renaming.kind==='group'&&renaming.name===g?renBox('group',g):''}${cs.map((c,i)=>arrRow(c,i,cs.length)).join('')}</section>`}
+    if(arrange){const gp0=sum(cs.map(c=>B[c]||0));return `<section class="card" style="margin-bottom:16px"><div class="ghead"><h3 style="margin:0">${esc(g)}</h3><span class="gsum"><span class="meta">${fmt(gp0)}</span><button class="btn small ghost" type="button" data-act="renstart" data-kind="group" data-name="${esc(g)}">Rename</button><button class="btn small ghost" type="button" data-act="gup" data-g="${esc(g)}"${gi?'':' disabled'} aria-label="Move ${esc(g)} box up">▲</button><button class="btn small ghost" type="button" data-act="gdown" data-g="${esc(g)}"${gi<gnames.length-1?'':' disabled'} aria-label="Move ${esc(g)} box down">▼</button>${boxDeletable(g)?`<button class="btn small ghost" type="button" data-act="gdel" data-g="${esc(g)}">Delete</button>`:''}</span></div>${gDelAsk===g?`<div class="status bad" style="margin:4px 0"><span>Delete the ${esc(g)} box? ${cs.length?`Its ${cs.length} categor${cs.length===1?'y moves':'ies move'} to ${esc(boxHome(g))}.`:'It is empty.'} You can undo it.</span> <button class="btn small" type="button" data-act="gdelyes" data-g="${esc(g)}">Delete it</button> <button class="btn small ghost" type="button" data-act="gdelno">Keep it</button></div>`:''}${renaming&&renaming.kind==='group'&&renaming.name===g?renBox('group',g):''}${cs.map((c,i)=>arrRow(c,i,cs.length)).join('')}</section>`}
     const gp=sum(cs.map(c=>B[c]||0)),gs=sum(cs.map(c=>(byCat[c]||{}).spent||0));
     const rows=cs.map(c=>{const r=byCat[c];return ((r.spent!==0||r.pend>0)?brow(r):crow(r))+catList(c)}).join('');
     const op=groupOpen(g,gp,gs),sums=`<span class="gsum"><span class="meta">Planned</span><b class="mono">${fmt(gp)}</b>${gs?`<span class="meta">Spent</span><b class="mono">${fmt(gs)}</b>`:''}</span>`;
@@ -1726,8 +1727,9 @@ function viewBudgets(){
    <div class="cols"><section class="card"><h3>Month so far</h3><p class="meta" style="margin:2px 0 8px">Your running total against your whole plan. Hover or drag across it for any day.</p>${monthChart(budgeted)}</section>
    <section class="card" id="wmw">${composeHTML(st)}</section></div>
    <div class="legend" style="margin:0 0 10px"><span>${sw('var(--ok)')}Within plan</span><span>${sw('var(--bad)')}Over</span><span>${sw('repeating-linear-gradient(135deg,var(--neutral) 0 3px,transparent 3px 6px)')}Waiting for review</span>${isCur?`<span>${sw('var(--ink)','width:2px;height:12px;opacity:.55;border-radius:1px')}Even pace for today</span>`:''}</div>`:hold;
-  const arrBar=`<div class="actions" style="margin:0 0 10px"><button class="btn small${arrange?' primary':''}" type="button" data-act="arrange">${arrange?'Done editing':'Edit boxes and categories'}</button>${stats(curMonth).n?`<button class="btn small" type="button" data-act="wrapopen" data-m="${curMonth}">✨ ${monthShort(curMonth)} Tally</button>`:''}${arrange&&!S.txs.length?'<button class="btn small" type="button" data-act="starterreset">Use the newest starter categories</button>':''}${arrange?'<span class="meta">Use the arrows to reorder, the menu to move a category to another box.</span>':''}</div>`;
-  return `${setupCard}${planCard}${namedGoalsCard()}${goalsCard()}${spendBlock}${arrBar}${STARTER&&!arrange?`<div class="actions" style="margin:0 0 8px"><button class="btn small ghost" type="button" data-act="gall" data-v="1">Open all</button><button class="btn small ghost" type="button" data-act="gall" data-v="0">Close all</button></div>`:''}${groupCards}
+  const arrTop=`<div class="actions" style="margin:0 0 12px"><button class="btn${arrange?' primary':''}" type="button" data-act="arrange" style="font-weight:700">${arrange?'Done editing':'✎ Edit boxes, categories and tabs'}</button>${arrange?'<span class="meta">Rename, move, delete or add boxes and categories, and choose your tabs. Everything is below.</span>':'<span class="meta">Rename, move, delete or add.</span>'}</div>`;
+  const arrBar=`<div class="actions" style="margin:0 0 10px">${stats(curMonth).n?`<button class="btn small" type="button" data-act="wrapopen" data-m="${curMonth}">✨ ${monthShort(curMonth)} Tally</button>`:''}${arrange&&!S.txs.length?'<button class="btn small" type="button" data-act="starterreset">Use the newest starter categories</button>':''}</div>`;
+  return `${arrTop}${setupCard}${planCard}${namedGoalsCard()}${goalsCard()}${spendBlock}${arrBar}${STARTER&&!arrange?`<div class="actions" style="margin:0 0 8px"><button class="btn small ghost" type="button" data-act="gall" data-v="1">Open all</button><button class="btn small ghost" type="button" data-act="gall" data-v="0">Close all</button></div>`:''}${groupCards}${arrange?arrangeExtras():''}
    ${trendsHTML()}
    <section class="card"><h3>Check against your bank</h3>
     <p class="meta" style="margin:4px 0 10px">Compare these with the totals on your statement. They match when you have imported every transaction for the month.</p>
@@ -1898,24 +1900,14 @@ function viewRules(){
     ${learned.length?`<div class="learned">${learned.map(([n,c])=>`<span>${esc(n)} → ${esc(c)}<button type="button" data-act="unlearn" data-name="${esc(n)}" aria-label="Forget ${esc(n)}">×</button></span>`).join('')}</div>`:'<p class="meta">Nothing remembered yet. Save a split with "Remember my category" checked.</p>'}</section>`;
 }
 
-function viewMore(){
-  const {order,hidden}=tabCfg(),vis=order.filter(k=>!hidden.includes(k)),inBar=vis.slice(0,BAR_N),over=order.filter(k=>!inBar.includes(k));
-  return `<div class="stack">${over.map(k=>`<section class="card"><h3>${TAB_LABELS[k]}</h3><p class="meta" style="margin:4px 0 10px">${TAB_DESC[k]}</p><a class="btn" href="#${k}">Open ${TAB_LABELS[k].toLowerCase()}</a></section>`).join('')}
-  <section class="card"><h3>Yearly goals</h3><p class="meta" style="margin:4px 0 10px">Set savings goals for the year, with suggestions based on your past months.</p><button class="btn" type="button" data-act="yearopen">Plan the year</button></section>
-  <section class="card"><h3>How it works</h3><p class="meta" style="margin:4px 0 10px">A short tour of everything Itemwise can do. You can skip around or stop any time.</p><button class="btn" type="button" data-act="tour">Start the tour</button></section>
-  ${stats(curMonth).n&&!tallyReady(curMonth)?`<section class="card"><h3>The Tally</h3><p class="meta" style="margin:4px 0 0">${monthLabel(curMonth)}'s Tally unlocks after the month ends and its first ${SETTLE} days have passed, so late-posting charges are counted first.</p></section>`:''}
-  ${stats(curMonth).n&&tallyReady(curMonth)?`<section class="card"><h3>The Tally</h3><p class="meta" style="margin:4px 0 10px">The Tally: a quick look back at how ${monthLabel(curMonth)} went.</p><button class="btn" type="button" data-act="wrapopen" data-m="${curMonth}">Watch the ${monthShort(curMonth)} Tally</button></section>`:''}
-  <section class="card"><h3>Customize tabs and categories</h3><p class="meta" style="margin:4px 0 10px">Choose which tabs show along the top and put them in your order. Rename, add or remove categories and boxes.</p><a class="btn" href="#tabs">Customize</a></section></div>`;
-}
-function catsCardHTML(){
-  const used=new Set([...S.txs.flatMap(t=>t.allocations.map(a=>a.cat)),...S.rules.map(r=>r.cat),...Object.values(S.learned)]);
-  return `<section class="card" style="margin-top:16px"><h3>Categories</h3>${renaming?renBox(renaming.kind,renaming.name):''}${groupedCats().map(([g,cs])=>`<div class="sub">${esc(g)} <button type="button" class="btn small ghost" data-act="renstart" data-kind="group" data-name="${esc(g)}" aria-label="Rename ${esc(g)}">Rename</button></div><div class="learned" style="margin:6px 0">${cs.map(c=>`<span>${esc(c)}${c==='Other'?'':`<button type="button" data-act="renstart" data-kind="cat" data-name="${esc(c)}" aria-label="Rename ${esc(c)}">✎</button>`}${used.has(c)?'':`<button type="button" data-act="rmcat" data-name="${esc(c)}" aria-label="Remove ${esc(c)}">×</button>`}</span>`).join('')}</div>`).join('')}<div class="actions"><input type="text" id="newcatname" placeholder="New category" aria-label="New category name"><select id="newcatgroup" aria-label="Group">${(S.groups||[]).map(g=>`<option>${esc(g.name)}</option>`).join('')}</select><button class="btn" type="button" data-act="addcat">Add category</button></div><p class="meta" style="margin:8px 0 0">Tap Rename on a box, or ✎ on a category, to change its name everywhere. Categories in use can't be removed here. Amounts live in the Budgets tab.</p></section>`;
-}
-function viewTabs(){
-  const {order,hidden}=tabCfg(),vis=order.filter(k=>!hidden.includes(k)),inBar=vis.slice(0,BAR_N);
-  return `<p class="lede">Put your tabs in the order you like and hide the ones you do not use. Your categories are at the bottom. The first four you keep fill the bar, on a phone or a computer, and the rest wait under More.</p>
-  <section class="card">${order.map((k,i)=>`<div class="incrow" style="flex-wrap:wrap"><span><b>${TAB_LABELS[k]}</b>${hidden.includes(k)?' <span class="pill">hidden</span>':(inBar.includes(k)?' <span class="meta">in the phone bar</span>':' <span class="meta">under More on a phone</span>')}<br><span class="meta">${TAB_DESC[k]}</span></span><span><button class="btn small ghost" type="button" data-act="tabup" data-k="${k}"${i?'':' disabled'} aria-label="Move ${TAB_LABELS[k]} earlier">▲</button> <button class="btn small ghost" type="button" data-act="tabdown" data-k="${k}"${i<order.length-1?'':' disabled'} aria-label="Move ${TAB_LABELS[k]} later">▼</button> <button class="btn small" type="button" data-act="tabtog" data-k="${k}">${hidden.includes(k)?'Show':'Hide'}</button></span></div>`).join('')}</section>
-  <div class="actions" style="margin-top:12px"><button class="btn small ghost" type="button" data-act="tabreset">Put tabs back the way they were</button></div>${catsCardHTML()}`;
+const boxDeletable=g=>{const x=(S.groups||[]).find(y=>y.name===g);return groupedCats().length>1&&!(x&&(x.kind||x.fixed))&&groupOf('Other')!==g};
+const boxHome=g=>{const o=groupOf('Other');if(o&&o!==g)return o;const r=groupedCats().map(x=>x[0]).filter(n=>n!==g);return r[0]||'Other'};
+function arrangeExtras(){
+  const {order,hidden}=tabCfg();
+  return `<section class="card" style="margin-bottom:16px"><h3>Add a category or a box</h3><p class="meta" style="margin:4px 0 8px">A box holds categories. Pick the box for a new category.</p>
+   <div class="actions"><input type="text" id="newcatname" placeholder="New category" aria-label="New category name"><select id="newcatgroup" aria-label="Box">${(S.groups||[]).map(g=>`<option>${esc(g.name)}</option>`).join('')}</select><button class="btn" type="button" data-act="addcat">Add category</button></div>
+   <div class="actions" style="margin-top:8px"><input type="text" id="newgroupname" placeholder="New box" aria-label="New box name" maxlength="40"><button class="btn" type="button" data-act="addgroup">Add box</button></div></section>
+  <section class="card" style="margin-bottom:16px"><h3>Tabs along the top</h3><p class="meta" style="margin:4px 0 8px">Put your tabs in the order you like and hide the ones you do not use. Every tab you keep shows in the bar.</p>${order.map((k,i)=>`<div class="incrow" style="flex-wrap:wrap"><span><b>${TAB_LABELS[k]}</b>${hidden.includes(k)?' <span class="pill">hidden</span>':''}</span><span><button class="btn small ghost" type="button" data-act="tabup" data-k="${k}"${i?'':' disabled'} aria-label="Move ${TAB_LABELS[k]} earlier">▲</button> <button class="btn small ghost" type="button" data-act="tabdown" data-k="${k}"${i<order.length-1?'':' disabled'} aria-label="Move ${TAB_LABELS[k]} later">▼</button> <button class="btn small" type="button" data-act="tabtog" data-k="${k}">${hidden.includes(k)?'Show':'Hide'}</button></span></div>`).join('')}<div class="actions" style="margin-top:8px"><button class="btn small ghost" type="button" data-act="tabreset">Put tabs back the way they were</button></div></section>`;
 }
 function viewData(){
   return `<p class="lede">${typeof syncOn==='function'&&syncOn()?'Your plan, charges and rules are saved to your own private space on this page and update on every device where you open it while signed in. A copy is also kept in each browser. Still keep a backup now and then.':'Sync is not connected right now, so your latest changes are only in this browser. Clearing site data erases them, so keep a backup.'}</p>
@@ -2181,12 +2173,12 @@ document.addEventListener('keydown',e=>{
 });
 /* ---------- Tour: a short walk through every feature, skippable and jumpable ---------- */
 const TOUR=[
- {n:'Welcome',tab:'overview',t:'Welcome to Itemwise',b:`<p>Itemwise tracks where your money goes against a plan you set. This tour covers everything it can do, in about two minutes.</p><p><b>Already know a part?</b> Tap any topic below to jump to it, or Skip the tour. You can reopen it any time from <b>More › How it works</b>${window.ITEMWISE_CONFIG?' or the Settings gear':''}.</p>`},
+ {n:'Welcome',tab:'overview',t:'Welcome to Itemwise',b:`<p>Itemwise tracks where your money goes against a plan you set. This tour covers everything it can do, in about two minutes.</p><p><b>Already know a part?</b> Tap any topic below to jump to it, or Skip the tour. You can reopen it any time with the <b>How it works</b> button at the top${window.ITEMWISE_CONFIG?' or the Settings gear':''}.</p>`},
  {n:'Home',tab:'overview',t:'Home: where you stand',b:`<ul><li>The ring shows how much is left to spend this month.</li><li>Cards below show net worth, money available, income, spending, goals and more.</li><li>Tap <b>Customize</b> to choose which cards show, put them in order, or pick a ready-made set.</li><li>Tap any dot on the net worth line to see that day.</li></ul>`},
  {n:'Budgets',tab:'budgets',t:'Budgets: give every dollar a job',b:`<ul><li>Add your paychecks under <b>income lines</b>, then give each category a planned amount. Tap an amount to change it.</li><li>When income minus plans is $0, every dollar has a job.</li><li>Each bar shows spent so far, a marker for an even pace, and about how much you can spend per day.</li><li>Use the month arrows at the top to look at any month.</li></ul>`},
  {n:'Categories',tab:'budgets',t:'Tap a category for its popup',b:`<ul><li><b>Add a charge</b> by hand, for example cash you spent, with an optional description, right inside the category.</li><li><b>Remove</b> a charge from the list. Undo appears for a few seconds.</li><li><b>Save up what I don't spend</b> carries leftovers into next month.</li><li><b>Set a savings goal</b> with a target and a date.</li></ul>`},
  {n:'Goals',tab:'budgets',t:'Save for something specific',b:`<ul><li>Tap <b>New goal</b> on Budgets for a house, a car, a trip or anything else. Give it an amount and a date.</li><li>Itemwise shows how much to put away each month and whether you are on track.</li><li>Add money by hand, or pick a savings category and everything you file there counts automatically.</li></ul>`},
- {n:'Year goals',tab:'budgets',t:'Plan the year',b:`<ul><li>Tap <b>Plan the year</b> on Budgets (or More) to set savings goals for the whole year.</li><li>Itemwise looks at what you set aside in past months and suggests amounts: the same as last year, your pace plus 10%, or your plan times 12.</li><li>It shows what that means per month, and fills in your goals when you save.</li><li>In November to February it also offers this on its own.</li></ul>`},
+ {n:'Year goals',tab:'budgets',t:'Plan the year',b:`<ul><li>Tap <b>Plan the year</b> on Budgets to set savings goals for the whole year.</li><li>Itemwise looks at what you set aside in past months and suggests amounts: the same as last year, your pace plus 10%, or your plan times 12.</li><li>It shows what that means per month, and fills in your goals when you save.</li><li>In November to February it also offers this on its own.</li></ul>`},
  {n:'Charts',tab:'budgets',t:'Charts you can explore',b:`<ul><li><b>Month so far:</b> hover, drag or tap the line to pin a day. You see what was spent up to that day and that day's charges.</li><li><b>Where the money went:</b> switch between List, Pie and By day. The Pie can show your plan, what you spent, or spending grouped by theme (all food together, all subscriptions, all AI, all savings) and lets you break a theme down. Tap a slice, bar or row for details.</li><li>Trends show each category over the last few months.</li></ul>`},
  {n:'Add (+)',tab:'overview',spot:'#fab',pos:'top',t:'The + button adds anything, fast',b:`<p>The round <b>+</b> button, bottom right, is on every screen.</p><ul><li>Add a charge that isn't in your bank file yet.</li><li>Log income that arrived.</li><li>Jump to importing a bank file or a receipt.</li></ul>`},
  {n:'Import',tab:'import',t:'Import: bring in your charges',b:`<p>Download a CSV of recent transactions from your bank's website and choose it here. Itemwise guesses the columns, you check them, and it adds only charges it hasn't seen, so importing the same file twice adds nothing.</p>${window.ITEMWISE_CONFIG?'<p>On the website you can also link your bank in Settings so charges arrive on their own.</p>':''}`},
@@ -2195,8 +2187,8 @@ const TOUR=[
  {n:'Splits',tab:'activity',t:'Split a receipt by item',b:`<ul><li>A Walmart or Target charge can be split across categories: groceries, household, fun.</li><li>Paste the receipt text${window.ITEMWISE_CONFIG?' or add a photo':''} and Itemwise lists the items. Tax is shared fairly across them.</li><li>Give each item its own <b>note</b> if you like.</li><li>The split must add up to the charge, and Itemwise tells you if it doesn't.</li></ul>`},
  {n:'Money in',tab:'activity',t:'Money in: refunds, deposits and paychecks',b:`<ul><li>Log a paycheck against an income line when it arrives.</li><li>A refund or a Venmo or Zelle deposit can go back into a category, or count as <b>disposable income</b>.</li><li>Transfers between your own accounts are left out of spending.</li></ul>`},
  {n:'Accounts',tab:'accounts',t:'Accounts: net worth',b:`<ul><li>Add bank, savings, investment and debt balances. Update them now and then.</li><li>For investments you can load a holdings file to see your biggest positions.</li><li>Each saved balance adds a point to the net worth line on Home.</li></ul>`},
- {n:'The Tally',tab:'overview',spot:'#tally',t:'The Tally: your month in review',b:`<p>A short story of how a month went: spending, wins, biggest places and a few facts. It unlocks on the 4th of the next month, after the first 3 days when late-posting charges can still be counted toward last month. Then watch it from the purple banner, Budgets or More.</p>`},
- {n:'More',tab:'more',t:'More: customize, rules and undo',b:`<ul><li><b>Customize tabs and categories:</b> choose the four tabs in the bar, rename, add or remove categories.</li><li><b>Rules:</b> what each store files under, in one place.</li><li>Almost every change shows <b>Undo</b> for a few seconds.</li></ul>`},
+ {n:'The Tally',tab:'overview',spot:'#tally',t:'The Tally: your month in review',b:`<p>A short story of how a month went: spending, wins, biggest places and a few facts. It unlocks on the 4th of the next month, after the first 3 days when late-posting charges can still be counted toward last month. Then watch it from the purple banner or the Tally button in Budgets.</p>`},
+ {n:'Customize',tab:'budgets',t:'Customize: boxes, categories and tabs',b:`<ul><li>Tap <b>✎ Customize</b> at the top, or <b>Edit boxes, categories and tabs</b> at the top of Budgets: move, rename, delete or add boxes and categories, and choose the tabs in the bar.</li><li><b>Rules:</b> what each store files under, in one place.</li><li>Almost every change shows <b>Undo</b> for a few seconds.</li></ul>`},
  {n:'Backup',tab:'data',t:'Data: keep a backup',b:`<p>Tap <b>Copy backup</b> now and then and paste it into a note. <b>Restore</b> moves your budget to another device.${window.ITEMWISE_CONFIG?' On the website your budget also saves to your account, so phone and computer match, and Settings has Household sharing for a spouse.':' Your data stays in this browser.'}</p>`}
 ];
 let tourI=0,tourSpot=null;
@@ -2234,7 +2226,7 @@ function yearData(Y){
 function yearHTML(){
   const Y=yearY||defYear(),D=yearData(Y),yrs=[+todayKey.slice(0,4),+todayKey.slice(0,4)+1];
   const tabs=`<div class="vtabs" role="group" aria-label="Which year">${yrs.map(y=>`<button type="button" data-act="yeary" data-y="${y}" aria-pressed="${y===Y}">${y}</button>`).join('')}</div>`;
-  if(!D.cats.length)return tabs+`<p class="meta">You do not have a savings category yet. Add one under More › Customize, then come back.</p><div class="actions"><button class="btn" type="button" data-act="panelclose">Close</button></div>`;
+  if(!D.cats.length)return tabs+`<p class="meta">You do not have a savings category yet. Add one with ✎ Customize at the top, then come back.</p><div class="actions"><button class="btn" type="button" data-act="panelclose">Close</button></div>`;
   const totAll=sum(D.cats.map(c=>D.tot[c]));
   const intro=D.n?`<p class="meta" style="margin:0 0 10px">I looked at ${D.n} month${D.n===1?'':'s'} of your budget (${monthShort(D.startM)} ${D.startM.slice(0,4)} to ${monthShort(D.endM)} ${D.endM.slice(0,4)}). You set aside ${fmt(totAll)} in all, about ${fmt(Math.round(totAll/D.n))} a month. Pick a goal for each savings category, or leave one blank to skip it.</p>`:`<p class="meta" style="margin:0 0 10px">There are no past months to learn from yet, so the suggestions use your current plan. Pick a goal for each savings category, or leave one blank to skip it.</p>`;
   const rows=D.cats.map((c,i)=>{
@@ -2571,6 +2563,7 @@ document.addEventListener('click',e=>{
     case 'tabtog':{const c=tabCfg(),k=b.dataset.k,i=c.hidden.indexOf(k);if(i>=0)c.hidden.splice(i,1);else{if(c.order.filter(x=>!c.hidden.includes(x)).length<=1){toast('Keep at least one tab showing.');break}c.hidden.push(k)}S.tabs={order:c.order,hidden:c.hidden};commit();break}
     case 'tabreset':S.tabs=undefined;delete S.tabs;commit();toast('Tabs are back in their original order.');break;
     case 'starterreset':resetStarterCats();break;
+    case 'openarrange':arrange=true;delAsk=null;location.hash='#budgets';render();break;
     case 'arrange':arrange=!arrange;delAsk=null;render();break;
     case 'gup':case 'gdown':{normGroups();const i=S.groups.findIndex(g=>g.name===b.dataset.g),j=a==='gup'?i-1:i+1;if(i<0||j<0||j>=S.groups.length)break;[S.groups[i],S.groups[j]]=[S.groups[j],S.groups[i]];commit();break}
     case 'cup':case 'cdown':{normGroups();const g=S.groups.find(x=>x.cats.includes(b.dataset.name));if(!g)break;const i=g.cats.indexOf(b.dataset.name),j=a==='cup'?i-1:i+1;if(j<0||j>=g.cats.length)break;[g.cats[i],g.cats[j]]=[g.cats[j],g.cats[i]];commit();break}
@@ -2738,6 +2731,10 @@ document.addEventListener('click',e=>{
     case 'addrule':{const p=normKey($('#newpat').value),mode=$('#newmode').value;if(!p){toast('Enter the text to match.');break}if(S.rules.some(r=>r.pattern===p)){toast('That rule already exists.');break}S.rules.push({id:++S.seq,pattern:p,mode,cat:mode==='transfer'?'':$('#newcat').value});reeval();commit();toast('Rule added and applied to charges you have not handled yet.');break}
     case 'rmrule':S.rules=S.rules.filter(r=>r.id!==id);reeval();commit();break;
     case 'unlearn':delete S.learned[b.dataset.name];commit();break;
+    case 'addgroup':{const i=$('#newgroupname'),n=i?i.value.trim().slice(0,40):'';if(!n){toast('Enter a box name.');break}normGroups();if(S.groups.some(g=>g.name.toLowerCase()===n.toLowerCase())){toast('That box exists.');break}S.groups.push({name:n,cats:[]});commit();toast(n+' box added. Add a category to it, or move one in.');break}
+    case 'gdel':gDelAsk=b.dataset.g;render();break;
+    case 'gdelno':gDelAsk=null;render();break;
+    case 'gdelyes':{const g=b.dataset.g;normGroups();if(!boxDeletable(g)){gDelAsk=null;render();break}const snap=snapshot(),home=S.groups.find(x=>x.name===boxHome(g)),src=S.groups.find(x=>x.name===g);if(src&&home){home.cats.push(...src.cats)}S.groups=S.groups.filter(x=>x.name!==g);gDelAsk=null;commit();toast(g+' box deleted.',snap);break}
     case 'addcat':{const n=$('#newcatname').value.trim();if(!n){toast('Enter a category name.');break}if(S.cats.some(c=>c.toLowerCase()===n.toLowerCase())){toast('That category exists.');break}S.cats.push(n);const gsel=$('#newcatgroup'),gn=gsel?gsel.value:'Other';let gg=S.groups.find(x=>x.name===gn);if(!gg){gg={name:gn,cats:[]};S.groups.push(gg)}gg.cats.push(n);S.budgets[n]=0;commit();break}
     case 'rmcat':{const n=b.dataset.name;S.cats=S.cats.filter(c=>c!==n);S.groups.forEach(g=>{g.cats=g.cats.filter(c=>c!==n)});delete S.budgets[n];if(S.track)delete S.track[n];Object.values(S.plans||{}).forEach(pl=>{delete pl.budgets[n]});commit();break}
     case 'copybackup':{backupText=JSON.stringify(S);render();const ta=$('#backuptext');if(ta){ta.focus();ta.select()}
@@ -2861,6 +2858,7 @@ document.addEventListener('change',e=>{
 });
 function route(){
   let h=location.hash.slice(1);if(h==='review')h='activity';
+  if(h==='tabs'||h==='more'){if(h==='tabs')arrange=true;h='budgets';history.replaceState(null,'','#budgets')}
   view=VIEWS.some(v=>v[0]===h)?h:((S.txs.length||(S.accts&&S.accts.length))?'overview':'activity');
   closeEditor();delId=null;wipe=false;render();
   if(pend){
