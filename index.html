@@ -957,7 +957,7 @@ function toast(msg,snap){
   t.firstChild.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>{t.classList.remove('show');undoSnap=null},snap?9000:4200);
 }
-function months(){return [...new Set([...S.txs.map(t=>tmo(t)),...Object.keys(S.plans||{})])].sort()}
+function months(){return [...new Set([...S.txs.map(t=>tmo(t)),...Object.keys(S.plans||{}),todayKey])].sort()}
 function ensureMonth(){const ms=months();if(!curMonth||(ms.length&&!ms.includes(curMonth)))curMonth=ms.length?ms[ms.length-1]:new Date().toISOString().slice(0,7)}
 function stats(m){
   m=m||curMonth;
@@ -2395,10 +2395,15 @@ function wrapCandidate(){
 }
 function renderTally(){
   const e=$('#tally');if(!e)return;
-  const settle=settleHTML();
+  const settle=settleHTML()+startPlanHTML();
   if(!curMonth||!stats(curMonth).n||!tallyReady(curMonth)){e.innerHTML=settle;return}
   const nw=wrapCandidate()===curMonth,mn=monthLabel(curMonth).split(' ')[0];
   e.innerHTML=`<button class="tally" type="button" data-act="wrapopen" data-m="${curMonth}"><span><b>The Tally</b> - Your ${esc(mn)} review${nw?' <em class="tnew">New</em>':''}</span><span aria-hidden="true" class="tgo">Watch ›</span></button>`+settle;
+}
+function startPlanHTML(){
+  if(curMonth!==todayKey||S.plans[curMonth]||!Object.keys(S.plans||{}).length||(view!=='overview'&&view!=='budgets'))return '';
+  const from=planFor(curMonth).key;
+  return `<section class="card"><h3>Start ${esc(monthLabel(curMonth))}</h3><p class="meta" style="margin:4px 0 8px">${esc(monthLabel(curMonth))} has no plan of its own yet. It is using ${from?esc(monthLabel(from)):'your last plan'}. Start it as its own month, then change any amounts you like.</p><button class="btn small primary" type="button" data-act="startplan">Start ${esc(monthShort(curMonth))} from ${from?esc(monthShort(from)):'my last plan'}</button></section>`;
 }
 function settleHTML(){
   if(today.getDate()>SETTLE)return '';
@@ -2505,6 +2510,7 @@ document.addEventListener('click',e=>{
   switch(a){
     case 'open':openEditor(id);break;
     case 'wrapopen':if(!tallyReady(b.dataset.m||curMonth)){toast('The Tally unlocks after the first '+SETTLE+' days of next month.');break}wrapOpen(b.dataset.m||curMonth);break;
+    case 'startplan':{const snap=snapshot();ownPlan(curMonth);commit();toast(monthLabel(curMonth)+' started. Change any amounts in Budgets.',snap);break}
     case 'move':{const t=find(id);if(t&&canMove(t)){const snap=snapshot();t.mo=ymAdd(todayKey,-1);commit();toast(`${niceName(t.desc)} now counts in ${monthLabel(t.mo)}.`,snap)}break}
     case 'unmove':{const t=find(id);if(t&&t.mo&&windowOpen(t.date.slice(0,7))){const snap=snapshot();delete t.mo;commit();toast(`${niceName(t.desc)} counts in ${monthLabel(tmo(t))} again.`,snap)}break}
     case 'moveall':{const l=S.txs.filter(canMove);if(l.length){const snap=snapshot();l.forEach(t=>{t.mo=ymAdd(todayKey,-1)});commit();toast(`${l.length} charges now count in ${monthLabel(ymAdd(todayKey,-1))}.`,snap)}break}
