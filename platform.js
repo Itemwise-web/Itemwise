@@ -138,8 +138,13 @@
 
   /* ---- household: two accounts sharing one budget ---- */
   async function fetchHH() {
-    try { const r = await sb.rpc('household_info'); if (r.error) throw r.error; return r.data || { role: 'none' }; }
-    catch (e) { return { role: 'none', unavailable: true }; }
+    const key = 'iw.hh.' + (session && session.user.id);
+    try { const r = await sb.rpc('household_info'); if (r.error) throw r.error; const d = r.data || { role: 'none' }; try { localStorage.setItem(key, JSON.stringify({ role: d.role, owner_id: d.owner_id, owner_email: d.owner_email })); } catch (e) {} return d; }
+    catch (e) {
+      /* offline: keep using the budget this account used last time, so a shared budget never switches to an empty one */
+      if (!navigator.onLine) { try { const c = JSON.parse(localStorage.getItem(key) || 'null'); if (c) return Object.assign({ members: [] }, c, { offline: true }); } catch (x) {} }
+      return { role: 'none', unavailable: true };
+    }
   }
   const budgetUid = (info, s) => (info.role === 'member' && info.owner_id) ? info.owner_id : s.user.id;
   function switchBudget() {
@@ -164,6 +169,7 @@
     o.remove = closePanel;
     return o;
   }
+  function alertSheet(msg) { const o = document.getElementById('iw-hh'); const b = o && o.querySelector('.iwp-b'); if (!b) return; const n = document.createElement('p'); n.className = 'iws-note'; n.textContent = msg; b.insertBefore(n, b.firstChild); }
   function panelKey(e) { if (e.key === 'Escape') closePanel(); }
   function closePanel() {
     const o = document.getElementById('iw-hh'); if (!o) return;
@@ -227,7 +233,7 @@
 
 
   /* ---- settings: appearance, layout, refresh, account ---- */
-  const DEFAULT_PREFS = { theme: 'auto', accent: 'blue', density: 'comfortable', size: 'normal', width: 'standard' };
+  const DEFAULT_PREFS = { theme: 'auto', accent: 'blue', density: 'comfortable', size: 'normal', width: 'standard', notify: 'off', nReview: 'on', nLimit: 'on', nTally: 'on', nPrice: 'on' };
   /* themes: [label, mode, background, surface, ink, muted, line] */
   const THEMES = {
     auto: ['Match my phone', ''], light: ['Light', 'light'], dark: ['Dark', 'dark'],
@@ -299,6 +305,13 @@ html.iwp-lock,html.iwp-lock body{overflow:hidden}
 .iws-card.list{padding:0 0 0 2px}
 .iws-meta{font-size:13px;color:var(--muted);margin:6px 2px 0}
 .iws-out{color:var(--bad)!important}
+.iws-tg{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.iws-sw{width:52px;height:32px;border-radius:999px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none;padding:0}
+.iws-sw i{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s}
+.iws-sw[aria-checked="true"]{background:var(--accent)}.iws-sw[aria-checked="true"] i{left:23px}
+.iws-ck{display:flex;align-items:center;gap:10px;padding:8px 2px;font-size:15px}.iws-ck input{width:20px;height:20px;accent-color:var(--accent)}
+.iws-note{background:var(--accent-soft);color:var(--ink);padding:10px 12px;border-radius:10px;font-size:14px}
+#iw-off{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:9500;background:var(--ink);color:var(--bg);padding:7px 14px;border-radius:999px;font:600 13px var(--font-body,Inter,system-ui,sans-serif);box-shadow:0 4px 14px rgba(0,0,0,.25)}
 `;
   function ensurePrefCss() { if (!document.getElementById('iw-prefs-css')) { const st = document.createElement('style'); st.id = 'iw-prefs-css'; st.textContent = PREF_CSS; document.head.appendChild(st); } }
   const darkMq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
@@ -371,6 +384,17 @@ html.iwp-lock,html.iwp-lock body{overflow:hidden}
     } catch (e) {}
     return out;
   }
+  function notifyHTML() {
+    const on = prefs.notify === 'on' && notifyOk() && Notification.permission === 'granted';
+    let state;
+    if (!notifyOk()) state = '<div class="iws-meta">This browser cannot show notifications.</div>';
+    else if (isIOS() && !standalone()) state = '<div class="iws-meta">On iPhone, first add Itemwise to your Home Screen: tap Share, then Add to Home Screen. Open it from there and turn this on.</div>';
+    else if (Notification.permission === 'denied') state = '<div class="iws-meta">Notifications are blocked for this site. Allow them in your browser or phone settings, then come back.</div>';
+    else state = '';
+    const kinds = [['nReview', 'Charges waiting in Review'], ['nLimit', 'A category almost used up or over'], ['nTally', 'Your monthly Tally is ready'], ['nPrice', 'A subscription costs more']];
+    return '<section class="iws"><h4>Notifications</h4><div class="iws-card"><div class="iws-tg"><span><b>Notifications</b><span class="iws-meta" style="display:block;margin:2px 0 0">' + (on ? 'On for this device' : 'Off') + '</span></span><button type="button" id="iw-ntog" class="iws-sw" role="switch" aria-checked="' + on + '" aria-label="Notifications"><i></i></button></div>' + state +
+      (on ? '<div class="iws-lbl">Tell me when</div>' + kinds.map(([k, t]) => '<label class="iws-ck"><input type="checkbox" data-nk="' + k + '"' + (prefs[k] !== 'off' ? ' checked' : '') + '> ' + t + '</label>').join('') + '<div class="iws-meta">Notifications come while Itemwise is open or recently used. Each one is sent once.</div>' : '') + '</div></section>';
+  }
   async function showSettings() {
     const acct = await accountInfo();
     const seg = (label, key, opts) => '<div class="iws-lbl">' + label + '</div><div class="iws-seg" role="group" aria-label="' + label + '">' +
@@ -384,6 +408,7 @@ html.iwp-lock,html.iwp-lock body{overflow:hidden}
     const h =
       '<section class="iws"><h4>Appearance</h4><div class="iws-card"><div class="iws-lbl">Theme</div>' + themes + '<div class="iws-lbl">Accent color</div>' + dots + '</div></section>' +
       '<section class="iws"><h4>Layout</h4><div class="iws-card">' + seg('Text size', 'size', [['normal', 'Normal'], ['large', 'Large'], ['xl', 'Largest']]) + seg('Spacing', 'density', [['comfortable', 'Comfortable'], ['compact', 'Compact']]) + seg('Page width on bigger screens', 'width', [['standard', 'Standard'], ['wide', 'Wide']]) + '</div></section>' +
+      notifyHTML() +
       '<section class="iws"><h4>App</h4><div class="iws-card list">' + row('iw-set-how', 'How it works', 'Tour') + (hh.unavailable ? '' : row('iw-set-hh', hh.role === 'member' ? 'Shared budget' : 'Household', 'Share with your spouse')) + row('iw-set-refresh', 'Refresh the app', 'Newest version') + (acct.is_admin ? row('iw-set-admin', 'Admin: receipt photo access') : '') + '</div><p class="iws-meta">On the home screen app you can also pull down from the top to refresh.</p></section>' +
       '<section class="iws"><h4>Account</h4><div class="iws-card"><div style="font-size:15px;word-break:break-all">' + esc(acct.email) + '</div><div class="iws-meta">' + usage + '</div><div class="iws-meta"><b>Billing:</b> there is nothing to pay. Itemwise has no subscription or charges.</div></div><div class="iws-card list" style="margin-top:8px">' + row('iw-set-out', 'Sign out', ' ', 'iws-out') + '</div></section>';
     const o = panel(h, 'Settings');
@@ -392,11 +417,41 @@ html.iwp-lock,html.iwp-lock body{overflow:hidden}
       o.querySelectorAll('[data-pref="' + b.dataset.pref + '"]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
       if (b.dataset.pref === 'accent') showSettings();   /* theme previews pick up the new accent */
     });
+    const nt = o.querySelector('#iw-ntog');
+    if (nt) nt.onclick = async () => {
+      if (prefs.notify === 'on' && Notification.permission === 'granted') { setPref('notify', 'off'); return showSettings(); }
+      const r = await turnOnNotify();
+      if (r === 'ios-home') { alertSheet('Add Itemwise to your Home Screen first: tap Share, then Add to Home Screen. Open it from there and turn notifications on.'); return; }
+      showSettings();
+    };
+    o.querySelectorAll('[data-nk]').forEach(c => c.onchange = () => setPref(c.dataset.nk, c.checked ? 'on' : 'off'));
     o.querySelector('#iw-set-refresh').onclick = () => { closePanel(); hardRefresh(); };
     const hb = o.querySelector('#iw-set-hh'); if (hb) hb.onclick = () => { closePanel(); showHousehold(); };
     o.querySelector('#iw-set-how').onclick = () => { closePanel(); walkthrough(true); };
     const ab = o.querySelector('#iw-set-admin'); if (ab) ab.onclick = () => { location.href = 'admin.html'; };
     o.querySelector('#iw-set-out').onclick = () => { closePanel(); const x = document.getElementById('iw-out'); if (x) x.click(); };
+  }
+  /* ---- notifications: the app decides what is worth telling (once each); this shows it ---- */
+  const notifyOk = () => 'Notification' in window && 'serviceWorker' in navigator;
+  const standalone = () => window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  window.iwNotifyWants = k => prefs.notify === 'on' && prefs['n' + k.charAt(0).toUpperCase() + k.slice(1)] !== 'off';
+  window.iwNotify = async (title, body, tag, tab) => {
+    if (prefs.notify !== 'on' || !notifyOk() || Notification.permission !== 'granted') return;
+    try { const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('no worker')), 3000))]); await reg.showNotification(title, { body, tag, icon: 'icon-192.png', badge: 'icon-192.png', data: { tab: tab || '' } }); }
+    catch (e) { try { new Notification(title, { body, tag }); } catch (x) {} }
+  };
+  async function turnOnNotify() {
+    if (!notifyOk()) return 'unsupported';
+    if (isIOS() && !standalone()) return 'ios-home';
+    let p = Notification.permission;
+    if (p === 'default') { try { p = await Notification.requestPermission(); } catch (e) { p = 'denied'; } }
+    if (p !== 'granted') return p;
+    setPref('notify', 'on');
+    window.iwNotify('Notifications are on', 'Itemwise will tell you about charges to review, categories near their limit, price increases and your monthly Tally.', 'iw-on', 'overview');
+    try { localStorage.removeItem('iw.notified'); } catch (e) {}
+    if (window.iwNotifyScan) window.iwNotifyScan();
+    return 'granted';
   }
   function gear() {
     if (document.getElementById('iw-gear')) return;
@@ -517,7 +572,15 @@ html.iwp-lock,html.iwp-lock body{overflow:hidden}
 
   async function done(s) {
     session = s; hh = await fetchHH(); dataUid = budgetUid(hh, s); loadPrefs(s);
-    const o = document.getElementById('iw-auth'); if (o) o.remove(); chip(); gear(); resolveReady(s); setTimeout(bankStart, 800); setTimeout(() => walkthrough(false), 600);
+    try { localStorage.setItem('iw.lastUser', JSON.stringify({ id: s.user.id, email: s.user.email || '' })); } catch (e) {}
+    const o = document.getElementById('iw-auth'); if (o) o.remove(); chip(); gear(); resolveReady(s);
+    if (navigator.onLine) setTimeout(bankStart, 800); else window.addEventListener('online', () => setTimeout(bankStart, 1500), { once: true });
+    setTimeout(() => walkthrough(false), 600); offlinePill();
+  }
+  /* a small pill while offline */
+  function offlinePill() {
+    const show = () => { let n = document.getElementById('iw-off'); if (navigator.onLine) { if (n) n.remove(); return; } if (!n) { n = document.createElement('div'); n.id = 'iw-off'; n.setAttribute('role', 'status'); n.textContent = 'Offline · changes save on this device'; document.body.appendChild(n); } };
+    window.addEventListener('online', show); window.addEventListener('offline', show); show();
   }
 
   /* ---- refresh: a home-screen app has no reload button, so give it two ways ---- */
@@ -577,6 +640,7 @@ html.iwp-lock,html.iwp-lock body{overflow:hidden}
               }).subscribe();
               const poll = setInterval(pull, 30000);
               document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(); });
+              window.addEventListener('online', () => setTimeout(pull, 300));
               pull();
               return () => { stopped = true; clearInterval(poll); try { sb.removeChannel(ch); } catch (e) {} };
             }
@@ -640,7 +704,14 @@ html.iwp-lock,html.iwp-lock body{overflow:hidden}
       if (ev === 'SIGNED_OUT') { session = null; }
     });
     const linkErr = /error_code=(otp_expired|access_denied)/.test(location.hash) ? 'That email link expired or was already used. Sign in below. If it says your email is not confirmed, tap Resend.' : '';
-    sb.auth.getSession().then(r => { const s = r.data && r.data.session; if (s && !recovering) done(s); else if (!recovering) showAuth('in', linkErr); });
+    const offlineStart = () => {   /* no signal and the sign-in could not be checked: open the budget saved on this device */
+      let u = null; try { u = JSON.parse(localStorage.getItem('iw.lastUser') || 'null'); } catch (e) {}
+      if (!u || navigator.onLine) return false;
+      done({ access_token: '', user: { id: u.id, email: u.email, user_metadata: { welcomed: true } }, offline: true });
+      window.addEventListener('online', () => location.reload(), { once: true });
+      return true;
+    };
+    sb.auth.getSession().then(r => { const s = r.data && r.data.session; if (s && !recovering) done(s); else if (!recovering && !offlineStart()) showAuth('in', linkErr); }, () => { if (!offlineStart()) showAuth('in', linkErr); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

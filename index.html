@@ -1480,6 +1480,7 @@ function render(){
   _actM=null;_actS=null;ensureMonth();renderNotice();renderMonthbar();renderTally();renderStrip();renderTabs();
   const fn={overview:viewOverview,accounts:viewAccounts,review:viewReview,budgets:viewBudgets,activity:viewActivity,import:viewImport,rules:viewRules,data:viewData,more:viewMore}[view]||viewReview;
   panelExtra=null;if(view!=='budgets'){yearOpen=false;goalPanel=null}
+  notifySoon();
   $('#view').innerHTML=moreBackHTML()+fn();{const mb=$('#monthbar');if(mb)mb.style.display=view==='more'?'none':''}
   renderPanel();
 }
@@ -2134,6 +2135,23 @@ function analysisHTML(){
   ${upHTML}${tr}<p class="meta" style="margin:-6px 0 16px">Starts ${esc(monthLabel(ds))}, the first month of your budget${S.bankFrom?' and bank sync':''}.</p>`;
 }
 function viewData(){return analysisHTML()}
+/* Things worth a notification, each sent once. The website shows them when you have turned notifications on. */
+function notifyScan(){
+  if(typeof window.iwNotify!=='function'||tourDemo||S.demo)return;
+  let sent={};try{sent=JSON.parse(localStorage.getItem('iw.notified')||'{}')}catch(e){}
+  const out=[],on=k=>window.iwNotifyWants?window.iwNotifyWants(k):true,m=todayKey,B=planFor(m).budgets;
+  const rv=lookCount();if(rv&&on('review'))out.push({k:'rv-'+todayISO+'-'+rv,t:'Charges to review',b:`${rv} charge${rv===1?' is':'s are'} waiting in Review.`,tab:'activity'});
+  if(on('limit'))S.cats.filter(c=>!isSav(groupOf(c))&&!isNoPace(groupOf(c))&&(B[c]||0)>0&&!catHidden(c,m)).forEach(c=>{const lim=(B[c]||0)+((rollInfo(c,m)||{}).carry||0),sp=catSpentIn(c,m);
+    if(lim>0&&sp>lim+OVER_SLACK)out.push({k:'over-'+m+'-'+c,t:`${c} is over budget`,b:`${fmt(sp)} spent of ${fmt(lim)} this month.`,tab:'budgets'});
+    else if(lim>0&&sp>=lim*0.9)out.push({k:'near-'+m+'-'+c,t:`${c} is almost used up`,b:`${fmt(Math.max(lim-sp,0))} left of ${fmt(lim)} this month.`,tab:'budgets'})});
+  const pm=ymAdd(m,-1);if(on('tally')&&tallyReady(pm)&&stats(pm).n)out.push({k:'tally-'+pm,t:`Your ${monthLabel(pm).split(' ')[0]} Tally is ready`,b:'See how last month went.',tab:'overview'});
+  if(on('price')&&S.cats.some(isSubCat)){const ms=[pm,m];S.cats.filter(isSubCat).forEach(c=>{const u=subUps(c,ms)[m]||[];u.forEach(x=>out.push({k:'price-'+m+'-'+x.n,t:`${x.n} costs more`,b:`${fmt(x.from)} last month, ${fmt(x.to)} now.`,tab:'budgets'}))})}
+  let n=0;out.forEach(x=>{if(sent[x.k]||n>=3)return;sent[x.k]=Date.now();n++;try{window.iwNotify(x.t,x.b,x.k,x.tab)}catch(e){}});
+  const cut=Date.now()-90*864e5;Object.keys(sent).forEach(k=>{if(sent[k]<cut)delete sent[k]});
+  try{localStorage.setItem('iw.notified',JSON.stringify(sent))}catch(e){}
+}
+let notifyT=null;function notifySoon(){clearTimeout(notifyT);notifyT=setTimeout(()=>{try{notifyScan()}catch(e){}},1500)}
+window.iwNotifyScan=notifySoon;
 /* More: the less-used pages, one tap away. */
 function viewMore(){
   const ic={accounts:'$',import:'⇪',rules:'≡'},sub={accounts:`${(S.accts||[]).length} account${(S.accts||[]).length===1?'':'s'}`,import:'Bank files, receipts, backups',rules:`${S.rules.length} store rule${S.rules.length===1?'':'s'}`};
@@ -3198,7 +3216,41 @@ route();
 <script id="sync">
 /* Optional cloud sync through the page's private per-person database. The app works the same without it. */
 const SY={state:'off',err:'',ser:{},col:null,pushing:false,dirty:false,timer:null,first:true,last:null,defer:null,hold:null,uid:null,retry:null};
-const SYKEY='itemwise.sync',SYDIRTY='itemwise.syncdirty',CHUNK=120000;
+const SYKEY='itemwise.sync',SYDIRTY='itemwise.syncdirty',SYBASE='itemwise.syncbase',CHUNK=120000;
+/* The copy both sides last agreed on, kept so two devices' changes can be combined instead of one replacing the other. */
+function syKeepBase(){try{localStorage.setItem(SYBASE,JSON.stringify({uid:SY.uid,ser:SY.ser}))}catch(e){}}
+function syStoredBase(){try{const b=JSON.parse(localStorage.getItem(SYBASE)||'null');return b&&b.uid===SY.uid?b.ser:null}catch(e){return null}}
+function syState(ser){if(!ser||!ser.meta)return null;let meta;try{meta=JSON.parse(ser.meta.j)}catch(e){return null}const txs=[];Object.keys(ser).filter(id=>id.startsWith('tx-')).sort().forEach(id=>{try{JSON.parse(ser[id].j).forEach(t=>txs.push(t))}catch(e){}});meta.txs=txs;return meta}
+const syEq=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b);
+const syObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+const syIdArr=a=>Array.isArray(a)&&a.length>0&&a.every(x=>syObj(x)&&(typeof x.id==='number'||typeof x.id==='string'));
+/* Three-way merge: what changed on this device and what changed elsewhere both survive.
+   Lists of things with ids (charges, rules, accounts) merge item by item; the same field changed on both sides keeps this device's. */
+function syMerge3(b,l,r,ctx){
+  if(syEq(l,r))return l;
+  if(b!==undefined&&syEq(l,b))return r;
+  if(b!==undefined&&syEq(r,b))return l;
+  if(syObj(l)&&syObj(r)){const out={},bb=syObj(b)?b:{};new Set([...Object.keys(l),...Object.keys(r)]).forEach(k=>{
+    const inL=k in l,inR=k in r;
+    if(inL&&inR)out[k]=syMerge3(bb[k],l[k],r[k],ctx);
+    else if(inL){if(!(k in bb)||!syEq(l[k],bb[k]))out[k]=l[k]}     /* gone elsewhere: keep only if changed here */
+    else{if(!(k in bb)||!syEq(r[k],bb[k]))out[k]=r[k]}});return out}
+  if((syIdArr(l)||l.length===0)&&(syIdArr(r)||r.length===0)&&Array.isArray(l)&&Array.isArray(r)&&(syIdArr(l)||syIdArr(r))){
+    const bm=new Map((Array.isArray(b)?b:[]).filter(syObj).map(x=>[x.id,x])),lm=new Map(l.map(x=>[x.id,x])),rm=new Map(r.map(x=>[x.id,x])),out=[];
+    l.forEach(x=>{const y=rm.get(x.id),bx=bm.get(x.id);
+      if(y===undefined){if(!bx||!syEq(x,bx))out.push(x);return}
+      if(!bx&&!syEq(x,y)){out.push(x);const c={...y,id:ctx.nextId()};out.push(c);return}   /* both made a new one with the same number: keep both */
+      out.push(syMerge3(bx,x,y,ctx))});
+    r.forEach(y=>{if(lm.has(y.id))return;const bx=bm.get(y.id);if(!bx||!syEq(y,bx))out.push(y)});
+    return out}
+  return l;
+}
+function syMergeStates(base,local,remote){
+  let seq=Math.max(local.seq||0,remote.seq||0,...local.txs.map(t=>+t.id||0),...remote.txs.map(t=>+t.id||0));
+  const m=syMerge3(base||{},local,remote,{nextId:()=>++seq});
+  m.seq=Math.max(m.seq||0,seq);m.txs=(m.txs||[]).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  return m;
+}
 function syncOn(){return SY.state==='synced'||SY.state==='saving'}
 function lget(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lset(k,v){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
@@ -3215,12 +3267,12 @@ function syPieces(St){
 }
 function syUI(){
   const tag=document.getElementById('tag');if(!tag)return;
-  tag.textContent={off:'Your data stays in this browser. No bank link, no account.',connecting:'Connecting sync…',synced:'Synced to your account, so phone and computer match. No bank link.',saving:'Saving…',conflict:'Choose which data to keep (see below).',error:'Sync paused. '+(SY.err?SY.err+' ':'')+'Changes are kept on this device.'}[SY.state]||'';
+  tag.textContent={off:'Your data stays in this browser. No bank link, no account.',offline:'Offline. Changes are saved on this device and sync when you are back online.',connecting:'Connecting sync…',synced:'Synced to your account, so phone and computer match. No bank link.',saving:'Saving…',conflict:'Choose which data to keep (see below).',error:'Sync paused. '+(SY.err?SY.err+' ':'')+'Changes are kept on this device.'}[SY.state]||'';
   if(SY.state==='error'&&!document.getElementById('syretry')){const b=document.createElement('button');b.id='syretry';b.type='button';b.className='btn small';b.textContent='Retry sync';b.style.marginLeft='8px';b.onclick=()=>location.reload();tag.appendChild(b)}
 }
 function sySet(st,err){SY.state=st;SY.err=err||'';syUI();if(typeof renderNotice==='function'){renderNotice()}}
 function syncCard(){
-  const m={off:'Not available here, so your data stays in this browser.',connecting:'Connecting…',synced:'On. Everything is up to date.',saving:'Saving changes…',conflict:'Waiting for your choice at the top of the page.',error:'Paused. '+(SY.err||'Changes are safe on this device and will upload when the connection returns.')}[SY.state];
+  const m={off:'Not available here, so your data stays in this browser.',offline:'Offline right now. Your changes are saved on this device and upload when the connection returns.',connecting:'Connecting…',synced:'On. Everything is up to date.',saving:'Saving changes…',conflict:'Waiting for your choice at the top of the page.',error:'Paused. '+(SY.err||'Changes are safe on this device and will upload when the connection returns.')}[SY.state];
   return `<section class="card" style="margin-bottom:12px"><h3>Sync across devices</h3><p class="meta" style="margin:4px 0 0" id="syncmsg">${esc(m)}</p></section>`;
 }
 function conflictHTML(){
@@ -3233,27 +3285,34 @@ function syncSoon(){
   SY.dirty=true;lset(SYDIRTY,'1');
   clearTimeout(SY.timer);SY.timer=setTimeout(syPush,700);
 }
+/* SY.ser is the server's copy as last seen; SY.wrote is what this device sent. A change counts as saved
+   only once the server's copy shows it, so a save that loses a race is merged and sent again, never dropped. */
 async function syPush(){
   if(!SY.col||SY.pushing||SY.state==='conflict')return;
-  SY.pushing=true;sySet('saving');
+  if(SY.waitFresh&&Date.now()-SY.waitFresh<8000){clearTimeout(SY.timer);SY.timer=setTimeout(syPush,1000);return}   /* just back online: hear what changed first */
+  SY.waitFresh=0;
+  SY.pushing=true;sySet('saving');SY.wrote=SY.wrote||{};
   try{
     do{
       SY.dirty=false;
+      if(SY.last&&syRemoteChanged(SY.last))syMergeIn(SY.last,true);
       const P=syPieces(S);
       Object.keys(SY.ser).forEach(id=>{if(!(id in P))P[id]='[]'});   // emptied chunks are blanked, never deleted
       for(const id of Object.keys(P)){
-        const prev=SY.ser[id];
-        if(prev&&prev.j===P[id])continue;
-        if(!prev&&P[id]==='[]')continue;
-        const t=Math.max(Date.now(),(prev?prev.t:0)+1);
+        const ref=SY.ser[id],w=SY.wrote[id];
+        if(ref&&ref.j===P[id])continue;
+        if(!ref&&P[id]==='[]')continue;
+        if(w&&w.j===P[id]&&w.t>(ref?ref.t:0))continue;                 // already sent, waiting for the server to show it
+        const t=Math.max(Date.now(),(ref?ref.t:0)+1,(w?w.t:0)+1,(SY.last&&SY.last[id]?SY.last[id].t:0)+1);
         await SY.col.doc(id).set({j:P[id],t});
-        SY.ser[id]={j:P[id],t};
+        SY.wrote[id]={j:P[id],t};
       }
     }while(SY.dirty);
-    lset(SYDIRTY,null);lset(SYKEY,SY.uid);
+    lset(SYKEY,SY.uid);
     sySet('synced');
   }catch(e){
     const code=e&&e.code;
+    if(!navigator.onLine){sySet('offline');return}
     sySet('error',code==='quota_exceeded'?'Storage is full.':(code==='invalid_argument'?'This account can view but not save changes here.':''));
     if(code==='unavailable'||!code){clearTimeout(SY.retry);SY.retry=setTimeout(syPush,20000)}
   }finally{SY.pushing=false}
@@ -3268,34 +3327,40 @@ function syApply(remote){
   if(openId&&!find(openId))closeEditor();
   render();
 }
+function syRemoteChanged(remote){return Object.keys(remote).some(id=>{const r=remote[id],m=SY.ser[id];return !m||(r.j!==m.j&&r.t>=m.t)})}
+const syInSync=()=>{const P=syPieces(S);return Object.keys(P).every(id=>SY.ser[id]?SY.ser[id].j===P[id]:P[id]==='[]')&&Object.keys(SY.ser).every(id=>id in P||SY.ser[id].j==='[]')};
+/* Bring in what changed elsewhere, keeping what changed here. Returns true when this device still has something to send. */
+function syMergeIn(remote,quiet){
+  const next={};Object.keys(SY.ser).forEach(id=>{next[id]=SY.ser[id]});Object.keys(remote).forEach(id=>{const r=remote[id],m=next[id];if(!m||r.t>=m.t)next[id]=r});
+  const base=syState(SY.ser),rem=syState(next);if(!rem)return false;
+  const localChanged=!base||!syEq(syPieces(S),syPieces(base));
+  SY.ser=next;
+  if(!localChanged){if(!syEq(syPieces(S),syPieces(rem))){if(quiet){const keep=render;S=rem;S.seq=Math.max(S.seq||0,...S.txs.map(t=>+t.id||0));migrate();saveLocal()}else syApply(next)}lset(SYDIRTY,null);syKeepBase();return false}
+  S=syMergeStates(base,S,rem);migrate();saveLocal();if(!quiet){if(openId&&!find(openId))closeEditor();render()}
+  if(syInSync()){lset(SYDIRTY,null);syKeepBase();return false}
+  SY.dirty=true;lset(SYDIRTY,'1');return true;
+}
 function syReconcile(remote){
   if(tourDemo)return;   /* during the tour, changes from other devices wait until it ends */
   if(!remote.meta)return;
-  let changed=false;
-  Object.keys(remote).forEach(id=>{const r=remote[id],m=SY.ser[id];if(!m||(r.j!==m.j&&r.t>m.t))changed=true});
-  if(!changed)return;
-  if(SY.pushing||SY.dirty)return;                 // our own pending changes go first; we re-check after the push
+  if(!syRemoteChanged(remote)){if(syInSync()){if(lget(SYDIRTY)==='1'){lset(SYDIRTY,null);syKeepBase()}}else if(!SY.pushing){clearTimeout(SY.timer);SY.timer=setTimeout(syPush,300)}return}
+  if(SY.pushing)return;                           // the push folds this in before it writes, and checks again after
   if(syBusy()){clearTimeout(SY.defer);SY.defer=setTimeout(()=>syReconcile(SY.last),1500);return}
-  const next={};Object.keys(remote).forEach(id=>{next[id]=remote[id]});
-  Object.keys(SY.ser).forEach(id=>{if(!(id in next))next[id]=SY.ser[id]});
-  // keep our newer copies where we have them
-  Object.keys(SY.ser).forEach(id=>{const m=SY.ser[id],r=remote[id];if(r&&m.t>=r.t)next[id]=m});
-  SY.ser={};Object.keys(next).forEach(id=>{SY.ser[id]=next[id]});
-  syApply(next);
-  sySet('synced');
+  const mine=syMergeIn(remote);
+  if(mine){clearTimeout(SY.timer);SY.timer=setTimeout(syPush,300)}else sySet('synced');
 }
 function syLocalHasData(){return S.txs.length>0||Object.keys(S.learned||{}).length>0}
 function syFirst(remote){
   const hasRemote=!!remote.meta;
   if(!hasRemote){SY.ser={};syPush();return}
   const same=(()=>{try{const P=syPieces(S);return Object.keys(P).every(id=>remote[id]&&remote[id].j===P[id])&&Object.keys(remote).every(id=>id in P||remote[id].j==='[]')}catch(e){return false}})();
-  const adopt=()=>{SY.ser={};Object.keys(remote).forEach(id=>{SY.ser[id]=remote[id]});syApply(SY.ser);lset(SYKEY,SY.uid);lset(SYDIRTY,null);sySet('synced')};
+  const adopt=()=>{SY.ser={};Object.keys(remote).forEach(id=>{SY.ser[id]=remote[id]});syApply(SY.ser);lset(SYKEY,SY.uid);lset(SYDIRTY,null);syKeepBase();sySet('synced')};
   if(S.demo){let rd=false;try{rd=!!JSON.parse(remote.meta.j).demoDone}catch(e){}
     if(rd||Object.keys(remote).some(id=>id.startsWith('tx-')&&remote[id].j!=='[]')){adopt();return}   /* their own budget wins */
     SY.ser={};Object.keys(remote).forEach(id=>{SY.ser[id]=remote[id]});syPush();return}
-  if(same){SY.ser={};Object.keys(remote).forEach(id=>{SY.ser[id]=remote[id]});lset(SYKEY,SY.uid);sySet('synced');return}
+  if(same){SY.ser={};Object.keys(remote).forEach(id=>{SY.ser[id]=remote[id]});lset(SYKEY,SY.uid);syKeepBase();sySet('synced');return}
   if(!syLocalHasData()){adopt();return}
-  if(lget(SYKEY)===SY.uid){ if(lget(SYDIRTY)==='1'){SY.ser={};Object.keys(remote).forEach(id=>{SY.ser[id]=remote[id]});syPush()}else adopt(); return }
+  if(lget(SYKEY)===SY.uid){ if(lget(SYDIRTY)==='1'){const base=syStoredBase(),rem=syState(remote);SY.ser={};Object.keys(remote).forEach(id=>{SY.ser[id]=remote[id]});if(rem){S=syMergeStates(base?syState(base):null,S,rem);migrate();saveLocal();render()}syPush()}else adopt(); return }
   SY.hold=remote;sySet('conflict');
 }
 document.addEventListener('click',e=>{
@@ -3314,20 +3379,22 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
     const id=await user.id();if(!id)return;
     SY.uid=String(id);SY.col=db.doc('data/users/'+SY.uid+'/itemwise').collection('s');
     sySet('connecting');
-    const guard=setTimeout(()=>{if(SY.state==='connecting')sySet('error',SY.first?'Could not reach your account.':'Could not load your saved data.')},12000);
+    const guard=setTimeout(()=>{if(SY.state==='connecting'&&!navigator.onLine){sySet('offline');return}if(SY.state==='connecting')sySet('error',SY.first?'Could not reach your account.':'Could not load your saved data.')},12000);
     SY.col.onSnapshot(snap=>{
       clearTimeout(guard);
       const remote={};snap.docs.forEach(d=>{const x=d.data();if(x&&typeof x.j==='string')remote[d.id]={j:x.j,t:+x.t||0}});
-      SY.last=remote;
+      SY.last=remote;SY.waitFresh=0;
       if(tourDemo){SY.held=remote;return}   /* your saved budget waits until the tour ends */
       if(SY.first){SY.first=false;try{syFirst(remote)}catch(err){SY.first=true;try{console.error('Itemwise sync',err)}catch(e){}sySet('error','Problem loading your saved data ('+String(err&&err.message||err).slice(0,80)+').')}return}
       if(SY.state==='conflict')return;
       syReconcile(remote);
-    },e=>{sySet('error',e&&e.code==='revoked'?'Access changed.':'')});
+    },e=>{if(!navigator.onLine){sySet('offline');return}sySet('error',e&&e.code==='revoked'?'Access changed.':'')});
+    window.addEventListener('online',()=>{if(SY.state==='offline'||SY.state==='error'||lget(SYDIRTY)==='1'){SY.waitFresh=Date.now();sySet(SY.first?'connecting':'saving');syPush()}});
+    window.addEventListener('offline',()=>{if(SY.state!=='conflict')sySet('offline')});
   }catch(e){sySet('error','Sync could not start ('+String(e&&e.message||e).slice(0,80)+').')}
 })();
 </script>
 
 
-<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});</script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body></html>
