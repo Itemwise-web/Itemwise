@@ -345,6 +345,7 @@ table.prev td.r,table.prev th.r{text-align:right}
 .rvhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .settlehead{align-items:center;gap:8px;flex-wrap:wrap}.settlehead .catbtn{display:flex;gap:6px;align-items:flex-start;text-align:left;flex:1;min-width:0}.settlehead .catbtn b{display:block}.settlesum{display:block;font-weight:400}
 .rvq{margin:14px 0 8px;font-weight:600}
+.morelist{display:flex;flex-direction:column;gap:10px}.moreitem{display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit}.moreic{width:44px;height:44px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}.moretx{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}.moretx b{font-size:17px}.morego{font-size:24px;opacity:.5}.moreback{display:inline-block;margin:0 0 10px;color:var(--accent);text-decoration:none;font-weight:600}
 .demon{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .dowchart{display:flex;gap:6px;height:130px}.dowc{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}.dowc .rhbox i{background:var(--accent)}.dowc.top .rhbox i{background:var(--warn)}.dowc.top .rhm{font-weight:700}
 .anrow.wk{grid-template-columns:112px minmax(0,1fr) 80px}.anrow.wk .anm{white-space:nowrap;font-size:14px}
@@ -1115,7 +1116,7 @@ function niceName(desc){
 const STARTER=true;
 const DEMO_AUTO=false;/*DEMO*/
 const groupOpen0=(g,gp,gs)=>!STARTER||arrange||expandedG.has(g)||(!collapsedG.has(g)&&(gp>0||gs>0));
-const VIEWS=[['overview','Overview'],['budgets','Budgets'],['activity','Activity'],['review','Review'],['import','Import'],['accounts','Accounts'],['rules','Rules'],['data','Data']];
+const VIEWS=[['overview','Overview'],['budgets','Budgets'],['activity','Activity'],['review','Review'],['import','Import'],['accounts','Accounts'],['rules','Rules'],['data','Data'],['more','More']];
 const byDate=(a,b)=>b.date.localeCompare(a.date)||(b.id-a.id);
 let undoSnap=null;
 const snapshot=()=>JSON.stringify(S);
@@ -1456,10 +1457,11 @@ function renderStrip(){
     <div class="cell"><span class="lbl">In budgets</span><b>${fmt(st.inBudgets)}</b><small>of ${fmt(budgeted)} budgeted</small></div>
     ${st.pending?`<a class="cell attn" href="#review" aria-label="Needs review: ${fmt(st.unalloc)}, ${st.pending} purchases. Open Review"><span class="lbl">Needs review</span><b>${fmt(st.unalloc)}</b><small>${st.pending} purchase${st.pending===1?'':'s'}</small></a>`:`<div class="cell"><span class="lbl">Needs review</span><b>${fmt(st.unalloc)}</b><small>All clear</small></div>`}`;
 }
-const TAB_LABELS={overview:'Home',budgets:'Budgets',activity:'Transactions',import:'Import',accounts:'Accounts',rules:'Rules',data:'Data'};
+const TAB_LABELS={overview:'Home',budgets:'Budgets',activity:'Transactions',data:'Data',more:'More'};
+const MORE_TABS=['accounts','import','rules'],MORE_LABELS={accounts:'Accounts',import:'Import',rules:'Rules'};
 const BAR_N=4;
-const TAB_DESC={overview:'What is left to spend this month, plus your dashboards.',budgets:'Plans, income, goals and spending by category.',activity:'Every charge, with the ones that need a decision at the top.',import:'Bring in a bank file or receipts, and back up or restore your data.',accounts:'Bank, savings, investment and debt balances.',rules:'Which stores file themselves.',data:'Reads on your spending by month and by week.'};
-const DEFAULT_TABS=['overview','budgets','activity','accounts','import','rules','data'];
+const TAB_DESC={more:'Accounts, Import and Rules.',overview:'What is left to spend this month, plus your dashboards.',budgets:'Plans, income, goals and spending by category.',activity:'Every charge, with the ones that need a decision at the top.',import:'Bring in a bank file or receipts, and back up or restore your data.',accounts:'Bank, savings, investment and debt balances.',rules:'Which stores file themselves.',data:'Reads on your spending by month and by week.'};
+const DEFAULT_TABS=['overview','budgets','activity','data','more'];
 function tabCfg(){
   const t=S.tabs||{},order=(Array.isArray(t.order)?t.order:[]).filter((k,i,a)=>TAB_LABELS[k]&&a.indexOf(k)===i);
   DEFAULT_TABS.forEach(k=>{if(!order.includes(k))order.push(k)});
@@ -1470,15 +1472,15 @@ function tabCfg(){
 /* Every tab you keep shows, in your order. Hide the ones you do not use in Budgets, Edit boxes, categories and tabs. */
 function renderTabs(){
   const n=lookCount(),{order,hidden}=tabCfg(),vis=order.filter(k=>!hidden.includes(k));
-  let h=vis.map(k=>`<a href="#${k}"${k===view?' aria-current="page"':''}>${TAB_LABELS[k]}${k==='activity'&&n?`<span class="count">${n}</span>`:''}</a>`).join('');
+  let h=vis.map(k=>`<a href="#${k}"${k===view||(k==='more'&&MORE_TABS.includes(view))?' aria-current="page"':''}>${TAB_LABELS[k]}${k==='activity'&&n?`<span class="count">${n}</span>`:''}</a>`).join('');
   $('#tabs').innerHTML=h;
   const hb=$('#howbtn');if(hb&&window.ITEMWISE_CONFIG)hb.style.display='none';
 }
 function render(){
   _actM=null;_actS=null;ensureMonth();renderNotice();renderMonthbar();renderTally();renderStrip();renderTabs();
-  const fn={overview:viewOverview,accounts:viewAccounts,review:viewReview,budgets:viewBudgets,activity:viewActivity,import:viewImport,rules:viewRules,data:viewData}[view]||viewReview;
+  const fn={overview:viewOverview,accounts:viewAccounts,review:viewReview,budgets:viewBudgets,activity:viewActivity,import:viewImport,rules:viewRules,data:viewData,more:viewMore}[view]||viewReview;
   panelExtra=null;if(view!=='budgets'){yearOpen=false;goalPanel=null}
-  $('#view').innerHTML=fn();
+  $('#view').innerHTML=moreBackHTML()+fn();{const mb=$('#monthbar');if(mb)mb.style.display=view==='more'?'none':''}
   renderPanel();
 }
 
@@ -2132,6 +2134,12 @@ function analysisHTML(){
   ${upHTML}${tr}<p class="meta" style="margin:-6px 0 16px">Starts ${esc(monthLabel(ds))}, the first month of your budget${S.bankFrom?' and bank sync':''}.</p>`;
 }
 function viewData(){return analysisHTML()}
+/* More: the less-used pages, one tap away. */
+function viewMore(){
+  const ic={accounts:'$',import:'⇪',rules:'≡'},sub={accounts:`${(S.accts||[]).length} account${(S.accts||[]).length===1?'':'s'}`,import:'Bank files, receipts, backups',rules:`${S.rules.length} store rule${S.rules.length===1?'':'s'}`};
+  return `<div class="morelist">${MORE_TABS.map(k=>`<a class="card moreitem" href="#${k}"><span class="moreic" aria-hidden="true">${ic[k]}</span><span class="moretx"><b>${MORE_LABELS[k]}</b><span class="meta">${esc(TAB_DESC[k])}</span><span class="meta">${esc(sub[k])}</span></span><span aria-hidden="true" class="morego">›</span></a>`).join('')}</div>`;
+}
+function moreBackHTML(){return MORE_TABS.includes(view)?`<a class="moreback" href="#more">‹ More</a>`:''}
 function backupHTML(){
   return `<h2 class="dsec" style="margin-top:24px">Back up and restore</h2>`+`<p class="lede">${typeof syncOn==='function'&&syncOn()?'Your plan, charges and rules are saved to your own private space on this page and update on every device where you open it while signed in. A copy is also kept in each browser. Still keep a backup now and then.':'Sync is not connected right now, so your latest changes are only in this browser. Clearing site data erases them, so keep a backup.'}</p>
   ${typeof syncCard==='function'?syncCard():''}
@@ -3166,7 +3174,7 @@ document.addEventListener('change',e=>{
 });
 function route(){
   let h=location.hash.slice(1);if(h==='review')h='activity';
-  if(h==='tabs'||h==='more'){if(h==='tabs')arrange=true;h='budgets';history.replaceState(null,'','#budgets')}
+  if(h==='tabs'){arrange=true;h='budgets';history.replaceState(null,'','#budgets')}
   view=VIEWS.some(v=>v[0]===h)?h:((S.txs.length||(S.accts&&S.accts.length))?'overview':'activity');
   closeEditor();delId=null;wipe=false;render();
   if(pend){

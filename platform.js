@@ -146,17 +146,29 @@
     try { Object.keys(localStorage).filter(k => k.indexOf('itemwise.') === 0).forEach(k => localStorage.removeItem(k)); } catch (e) {}
     location.reload();
   }
-  function panel(html) {
+  function panel(html, title) {
+    ensurePrefCss();
     let o = document.getElementById('iw-hh');
     if (!o) {
-      o = document.createElement('div'); o.id = 'iw-hh'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Household');
-      o.style.cssText = 'position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Inter,system-ui,sans-serif;overflow:auto';
+      o = document.createElement('div'); o.id = 'iw-hh'; o.className = 'iwp-o'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
+      o.addEventListener('click', e => { if (e.target === o) closePanel(); });
       document.body.appendChild(o);
+      document.documentElement.classList.add('iwp-lock');
+      document.addEventListener('keydown', panelKey);
     }
-    o.innerHTML = '<div style="width:100%;max-width:420px;background:#1a212b;color:#e8ecf1;border:1px solid #3a4452;border-radius:12px;padding:18px;box-sizing:border-box">' + html +
-      '<div style="text-align:right;margin-top:10px"><button id="iw-hc" style="' + link + '">Close</button></div></div>';
-    o.querySelector('#iw-hc').onclick = () => o.remove();
+    o.setAttribute('aria-label', title || 'Household');
+    const sc = o.querySelector('.iwp') ? o.querySelector('.iwp').scrollTop : 0;
+    o.innerHTML = '<div class="iwp"><div class="iwp-h"><span class="iwp-grab" aria-hidden="true"></span><b>' + esc(title || '') + '</b><button id="iw-hc" class="iwp-x" type="button" aria-label="Close">✕</button></div><div class="iwp-b">' + html + '</div></div>';
+    o.querySelector('.iwp').scrollTop = sc;
+    o.querySelector('#iw-hc').onclick = closePanel;
+    o.remove = closePanel;
     return o;
+  }
+  function panelKey(e) { if (e.key === 'Escape') closePanel(); }
+  function closePanel() {
+    const o = document.getElementById('iw-hh'); if (!o) return;
+    Element.prototype.remove.call(o);
+    document.documentElement.classList.remove('iwp-lock'); document.removeEventListener('keydown', panelKey);
   }
   const fmtCode = c => String(c || '').replace(/(.{4})(?=.)/g, '$1-');
   const joinMsg = code => 'Join my Itemwise budget: open ' + here() + ', sign in, tap Household at the bottom, choose Join, and enter this code: ' + fmtCode(code) + ' (good for 48 hours).';
@@ -196,7 +208,8 @@
           '<p style="color:#9aa6b5;font-size:13px;margin:4px 0 0">You will see their budget instead of your own. Your own budget stays in your account and comes back if you leave.</p></div>';
       }
     }
-    const o = panel(h);
+    h = h.replace(/color:#cfd7e2/g, 'color:var(--ink)').replace(/color:#9aa6b5/g, 'color:var(--muted)').replace(/background:#26303d/g, 'background:var(--accent-soft)').replace(/1px solid #3a4452/g, '1px solid var(--line)');
+    const o = panel(h, 'Household');
     const q = id => o.querySelector(id);
     const again = n => showHousehold(n);
     if (q('#iw-new')) q('#iw-new').onclick = async () => { const r = await sb.rpc('create_invite'); again(r.error ? 'Could not make a code just now. Try again.' : ''); };
@@ -215,31 +228,82 @@
 
   /* ---- settings: appearance, layout, refresh, account ---- */
   const DEFAULT_PREFS = { theme: 'auto', accent: 'blue', density: 'comfortable', size: 'normal', width: 'standard' };
-  const ACCENTS = { blue: 'Blue', green: 'Green', purple: 'Purple', orange: 'Orange' };
-  const PREF_CSS = `
-:root[data-accent="green"]{--accent:#1B7A4B;--accent-soft:#DFF2E7}
-:root[data-accent="purple"]{--accent:#6B46C1;--accent-soft:#EDE7FA}
-:root[data-accent="orange"]{--accent:#B45309;--accent-soft:#FBEBD5}
-@media (prefers-color-scheme:dark){
-:root[data-accent="green"]:not([data-theme="light"]){--accent:#6FD39D;--accent-soft:#14301F;--accent-ink:#0B1330}
-:root[data-accent="purple"]:not([data-theme="light"]){--accent:#B79CFF;--accent-soft:#2A2145;--accent-ink:#150C30}
-:root[data-accent="orange"]:not([data-theme="light"]){--accent:#F0B35A;--accent-soft:#33270F;--accent-ink:#2A1A00}
-}
-:root[data-theme="dark"][data-accent="green"]{--accent:#6FD39D;--accent-soft:#14301F;--accent-ink:#0B1330}
-:root[data-theme="dark"][data-accent="purple"]{--accent:#B79CFF;--accent-soft:#2A2145;--accent-ink:#150C30}
-:root[data-theme="dark"][data-accent="orange"]{--accent:#F0B35A;--accent-soft:#33270F;--accent-ink:#2A1A00}
+  /* themes: [label, mode, background, surface, ink, muted, line] */
+  const THEMES = {
+    auto: ['Match my phone', ''], light: ['Light', 'light'], dark: ['Dark', 'dark'],
+    sand: ['Sand', 'light', '#F4EEE3', '#FFFCF6', '#2A241B', '#6E6455', '#E3D8C7'],
+    contrast: ['High contrast', 'light', '#FFFFFF', '#FFFFFF', '#000000', '#2E2E2E', '#7A7A7A'],
+    midnight: ['Midnight', 'dark', '#0A0F1F', '#121A30', '#E6EAF6', '#9AA4C2', '#232D4A'],
+    forest: ['Forest', 'dark', '#0B1611', '#13231B', '#E2EFE6', '#92AB9B', '#22382C'],
+    slate: ['Slate', 'dark', '#111214', '#1A1C20', '#ECECEE', '#A2A5AB', '#2B2E33']
+  };
+  /* accents: [label, light accent, light soft, dark accent, dark soft, dark ink] */
+  const ACCENTS = {
+    blue: ['Blue', '#2457D6', '#E6ECFB', '#82A6FF', '#1B2745', '#0B1330'],
+    green: ['Green', '#1B7A4B', '#DFF2E7', '#6FD39D', '#14301F', '#06210F'],
+    teal: ['Teal', '#0F766E', '#D9F2EF', '#5DD3C4', '#102E2B', '#04201C'],
+    purple: ['Purple', '#6B46C1', '#EDE7FA', '#B79CFF', '#2A2145', '#150C30'],
+    pink: ['Pink', '#BE185D', '#FBE4EE', '#F59CC4', '#3A1627', '#2A0716'],
+    red: ['Red', '#B91C1C', '#FBE4E1', '#FF9C94', '#3A1A17', '#2A0705'],
+    orange: ['Orange', '#B45309', '#FBEBD5', '#F0B35A', '#33270F', '#2A1A00'],
+    graphite: ['Graphite', '#3F4650', '#E8EAED', '#C9CED6', '#2A2E34', '#121418']
+  };
+  const MODE_CSS = `:root[data-mode="light"]{color-scheme:light;--bg:#F5F7F4;--surface:#FFFFFF;--ink:#15201B;--muted:#5A6760;--line:#DCE2DD;--warn:#8F5400;--warn-soft:#FBEFD9;--bad:#B3261E;--bad-soft:#FBE4E1;--ok:#1B7A4B;--ok-soft:#DFF2E7;--paper:#FCFBF5;--paper-line:#CFCBB8;--paper-ink:#25241D;--accent-ink:#FFFFFF}
+:root[data-mode="dark"]{color-scheme:dark;--bg:#0E1411;--surface:#161E1A;--ink:#E7EEEA;--muted:#97A59D;--line:#27322D;--warn:#F0B35A;--warn-soft:#33270F;--bad:#FF8F85;--bad-soft:#3A1A17;--ok:#6FD39D;--ok-soft:#14301F;--paper:#1D231F;--paper-line:#3A443E;--paper-ink:#E3E6DA}
+` + Object.keys(THEMES).filter(k => THEMES[k][2]).map(k => { const t = THEMES[k]; return `:root[data-theme="${k}"]{--bg:${t[2]};--surface:${t[3]};--ink:${t[4]};--muted:${t[5]};--line:${t[6]};--paper:${t[3]};--paper-line:${t[6]};--paper-ink:${t[4]}}`; }).join('\n') + '\n' +
+    Object.keys(ACCENTS).map(k => { const a = ACCENTS[k]; return `:root[data-mode="light"][data-accent="${k}"]{--accent:${a[1]};--accent-soft:${a[2]};--accent-ink:#FFFFFF}\n:root[data-mode="dark"][data-accent="${k}"]{--accent:${a[3]};--accent-soft:${a[4]};--accent-ink:${a[5]}}`; }).join('\n');
+  const PREF_CSS = MODE_CSS + `
 :root[data-density="compact"] body{font-size:14px;line-height:1.4}
 :root[data-density="compact"] .card{padding:11px}
 :root[data-density="compact"] .wrap{padding-block-start:10px}
 :root[data-density="compact"] .incrow{padding:3px 0}
 :root[data-density="compact"] .tabs{margin-bottom:12px}
 :root[data-size="large"] .wrap{zoom:1.15}
+:root[data-size="xl"] .wrap{zoom:1.3}
 :root[data-width="wide"] .wrap{max-width:1280px}
+#topact #iw-gear{width:38px;height:38px}
 #iw-gear{width:44px;height:44px;border-radius:50%;border:1px solid var(--line,#3a4452);background:var(--surface,#1a212b);color:var(--ink,#e8ecf1);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:none}
 #iw-gear:focus-visible{outline:2px solid var(--accent,#4f8cff);outline-offset:2px}
 #iw-ptr{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translate(-50%,-70px);z-index:99997;background:var(--ink,#e8ecf1);color:var(--bg,#0f1419);padding:8px 14px;border-radius:999px;font:600 13px Inter,system-ui,sans-serif;transition:transform .15s}
+html.iwp-lock,html.iwp-lock body{overflow:hidden}
+.iwp-o{position:fixed;inset:0;z-index:99998;background:rgba(10,14,20,.55);display:flex;align-items:flex-end;justify-content:center;font-family:var(--font-body,Inter,system-ui,sans-serif);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:iwpfade .15s ease-out}
+.iwp{width:100%;max-width:560px;max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--surface,#fff);color:var(--ink,#111);border-radius:22px 22px 0 0;box-shadow:0 -8px 40px rgba(0,0,0,.25);animation:iwpup .22s cubic-bezier(.2,.8,.2,1);box-sizing:border-box}
+.iwp-h{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 18px 10px;background:var(--surface,#fff);border-bottom:1px solid var(--line,#ddd)}
+.iwp-h b{font-size:18px;font-family:var(--font-display,inherit)}
+.iwp-grab{position:absolute;left:50%;top:6px;width:38px;height:4px;margin-left:-19px;border-radius:4px;background:var(--line,#ccc)}
+.iwp-x{width:36px;height:36px;border-radius:50%;border:0;background:var(--bg,#f2f2f2);color:var(--ink,#111);font-size:16px;cursor:pointer}
+.iwp-b{padding:6px 18px calc(22px + env(safe-area-inset-bottom,0px))}
+.iwp-b input{background:var(--bg)!important;color:var(--ink)!important;border-color:var(--line)!important}
+.iwp-b button[style*="#4f8cff"]{background:var(--accent)!important;color:var(--accent-ink)!important}
+.iwp-b button[style*="#8fb4ff"]{color:var(--accent)!important}
+@media (min-width:640px){.iwp-o{align-items:center;padding:24px}.iwp{border-radius:20px;max-height:calc(100dvh - 48px)}.iwp-grab{display:none}}
+@keyframes iwpup{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
+@keyframes iwpfade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.iwp,.iwp-o{animation:none}}
+.iws{margin:14px 0 0}.iws>h4{margin:0 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.iws-card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px}
+.iws-lbl{font-size:13px;color:var(--muted);margin:12px 0 6px}.iws-lbl:first-child{margin-top:0}
+.iws-themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.iws-th{display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:12px;border:2px solid transparent;background:none;color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer;text-align:center}
+.iws-th[aria-pressed="true"]{border-color:var(--accent)}
+.iws-prev{height:46px;border-radius:9px;border:1px solid var(--line);display:flex;align-items:flex-end;gap:4px;padding:6px;overflow:hidden}
+.iws-prev i{display:block;height:10px;border-radius:3px;flex:1}
+.iws-dots{display:flex;flex-wrap:wrap;gap:10px}
+.iws-dot{width:34px;height:34px;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
+.iws-dot[aria-pressed="true"]{box-shadow:0 0 0 2px var(--ink)}
+.iws-seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:3px;gap:3px}
+.iws-seg button{flex:1;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;padding:8px 6px;border-radius:8px;cursor:pointer}
+.iws-seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.iws-row{display:flex;align-items:center;justify-content:space-between;width:100%;padding:13px 12px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.iws-row:last-child{border-bottom:0}.iws-row span{color:var(--muted)}
+.iws-card.list{padding:0 0 0 2px}
+.iws-meta{font-size:13px;color:var(--muted);margin:6px 2px 0}
+.iws-out{color:var(--bad)!important}
 `;
+  function ensurePrefCss() { if (!document.getElementById('iw-prefs-css')) { const st = document.createElement('style'); st.id = 'iw-prefs-css'; st.textContent = PREF_CSS; document.head.appendChild(st); } }
+  const darkMq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   let prefs = Object.assign({}, DEFAULT_PREFS), prefTimer = null;
+  if (darkMq) { const f = () => { if (prefs.theme === 'auto') applyPrefs(); }; if (darkMq.addEventListener) darkMq.addEventListener('change', f); else if (darkMq.addListener) darkMq.addListener(f); }
   function loadPrefs(s) {
     let p = {};
     try { p = JSON.parse(localStorage.getItem('iw.prefs') || '{}'); } catch (e) {}
@@ -249,9 +313,12 @@
     applyPrefs();
   }
   function applyPrefs() {
-    const r = document.documentElement;
-    if (!document.getElementById('iw-prefs-css')) { const st = document.createElement('style'); st.id = 'iw-prefs-css'; st.textContent = PREF_CSS; document.head.appendChild(st); }
-    if (prefs.theme === 'light' || prefs.theme === 'dark') r.setAttribute('data-theme', prefs.theme); else r.removeAttribute('data-theme');
+    const r = document.documentElement; ensurePrefCss();
+    if (!THEMES[prefs.theme]) prefs.theme = 'auto';
+    if (!ACCENTS[prefs.accent]) prefs.accent = 'blue';
+    const mode = THEMES[prefs.theme][1] || (darkMq && darkMq.matches ? 'dark' : 'light');
+    if (prefs.theme === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', prefs.theme);
+    r.setAttribute('data-mode', mode);
     r.setAttribute('data-accent', prefs.accent); r.setAttribute('data-density', prefs.density); r.setAttribute('data-size', prefs.size); r.setAttribute('data-width', prefs.width);
   }
   function setPref(k, v) {
@@ -306,36 +373,37 @@
   }
   async function showSettings() {
     const acct = await accountInfo();
-    const seg = (label, key, opts) => '<div style="margin:12px 0 4px;font-size:13px;color:#9aa6b5">' + label + '</div><div style="display:flex;gap:6px;flex-wrap:wrap">' +
-      opts.map(([v, t]) => '<button data-pref="' + key + '" data-val="' + v + '" aria-pressed="' + (prefs[key] === v) + '" style="padding:9px 12px;border-radius:8px;border:1px solid ' + (prefs[key] === v ? '#4f8cff' : '#3a4452') + ';background:' + (prefs[key] === v ? '#26385f' : 'none') + ';color:#e8ecf1;font-size:14px;cursor:pointer">' + t + '</button>').join('') + '</div>';
-    const row = (id, t) => '<button id="' + id + '" style="width:100%;text-align:left;padding:12px;margin:6px 0 0;border-radius:8px;border:1px solid #3a4452;background:none;color:#e8ecf1;font-size:15px;cursor:pointer">' + t + '</button>';
-    const usage = acct.ai_enabled ? 'Receipt photo reads this month: <b>' + (acct.used || 0) + '</b> of ' + acct.ai_monthly_cap : 'Receipt photo reading is not turned on for this account.';
-    const h = '<h2 style="font-size:20px;margin:0 0 4px">Settings</h2>' +
-      seg('Color scheme', 'theme', [['auto', 'Match my phone'], ['light', 'Light'], ['dark', 'Dark']]) +
-      seg('Accent color', 'accent', Object.keys(ACCENTS).map(k => [k, ACCENTS[k]])) +
-      seg('Spacing', 'density', [['comfortable', 'Comfortable'], ['compact', 'Compact']]) +
-      seg('Text size', 'size', [['normal', 'Normal'], ['large', 'Large']]) +
-      seg('Page width (larger screens)', 'width', [['standard', 'Standard'], ['wide', 'Wide']]) +
-      '<div style="border-top:1px solid #3a4452;margin-top:14px;padding-top:6px">' + row('iw-set-refresh', 'Refresh the app') + '<div style="color:#9aa6b5;font-size:13px;margin:4px 2px 0">Loads the newest version. On the home screen you can also pull down from the top.</div>' +
-      (hh.unavailable ? '' : row('iw-set-hh', hh.role === 'member' ? 'Shared budget' : 'Household: share with your spouse')) + row('iw-set-how', 'How it works') + (acct.is_admin ? row('iw-set-admin', 'Admin: receipt photo access') : '') + '</div>' +
-      '<div style="border-top:1px solid #3a4452;margin-top:14px;padding-top:10px"><div style="font-weight:600">Account</div><div style="color:#cfd7e2;font-size:14px;margin-top:4px">' + esc(acct.email) + '</div>' +
-      '<div style="color:#cfd7e2;font-size:14px;margin-top:4px">' + usage + '</div>' +
-      '<div style="color:#9aa6b5;font-size:13px;margin-top:6px"><b>Billing:</b> there is nothing to pay. Itemwise has no subscription or charges.</div>' +
-      row('iw-set-out', 'Sign out') + '</div>';
-    const o = panel(h);
-    o.querySelectorAll('[data-pref]').forEach(b => b.onclick = () => { setPref(b.dataset.pref, b.dataset.val); showSettings(); });
-    o.querySelector('#iw-set-refresh').onclick = () => { o.remove(); hardRefresh(); };
-    const hb = o.querySelector('#iw-set-hh'); if (hb) hb.onclick = () => { o.remove(); showHousehold(); };
-    o.querySelector('#iw-set-how').onclick = () => { o.remove(); walkthrough(true); };
+    const seg = (label, key, opts) => '<div class="iws-lbl">' + label + '</div><div class="iws-seg" role="group" aria-label="' + label + '">' +
+      opts.map(([v, t]) => '<button type="button" data-pref="' + key + '" data-val="' + v + '" aria-pressed="' + (prefs[key] === v) + '">' + t + '</button>').join('') + '</div>';
+    const prevOf = k => { const t = THEMES[k]; if (k === 'auto') return 'background:linear-gradient(135deg,#F5F7F4 50%,#0E1411 50%)'; const d = t[1] === 'dark'; return 'background:' + (t[2] || (d ? '#0E1411' : '#F5F7F4')); };
+    const barOf = k => { const t = THEMES[k], d = t[1] === 'dark' || (k === 'auto' && false); const a = ACCENTS[prefs.accent]; return '<i style="background:' + (d ? a[3] : a[1]) + '"></i><i style="background:' + (t[3] || (d ? '#161E1A' : '#FFFFFF')) + ';border:1px solid ' + (t[6] || (d ? '#27322D' : '#DCE2DD')) + '"></i>'; };
+    const themes = '<div class="iws-themes" role="group" aria-label="Theme">' + Object.keys(THEMES).map(k => '<button type="button" class="iws-th" data-pref="theme" data-val="' + k + '" aria-pressed="' + (prefs.theme === k) + '"><span class="iws-prev" style="' + prevOf(k) + '">' + barOf(k) + '</span>' + THEMES[k][0] + '</button>').join('') + '</div>';
+    const dots = '<div class="iws-dots" role="group" aria-label="Accent color">' + Object.keys(ACCENTS).map(k => '<button type="button" class="iws-dot" data-pref="accent" data-val="' + k + '" aria-pressed="' + (prefs.accent === k) + '" aria-label="' + ACCENTS[k][0] + '" title="' + ACCENTS[k][0] + '" style="background:' + ACCENTS[k][1] + '"></button>').join('') + '</div>';
+    const row = (id, t, hint, cls) => '<button type="button" id="' + id + '" class="iws-row' + (cls ? ' ' + cls : '') + '">' + t + (hint ? '<span>' + hint + '</span>' : '<span>›</span>') + '</button>';
+    const usage = acct.ai_enabled ? 'Receipt photo reads this month: <b>' + (acct.used || 0) + '</b> of ' + acct.ai_monthly_cap : 'Receipt photo reading is not turned on for this account yet.';
+    const h =
+      '<section class="iws"><h4>Appearance</h4><div class="iws-card"><div class="iws-lbl">Theme</div>' + themes + '<div class="iws-lbl">Accent color</div>' + dots + '</div></section>' +
+      '<section class="iws"><h4>Layout</h4><div class="iws-card">' + seg('Text size', 'size', [['normal', 'Normal'], ['large', 'Large'], ['xl', 'Largest']]) + seg('Spacing', 'density', [['comfortable', 'Comfortable'], ['compact', 'Compact']]) + seg('Page width on bigger screens', 'width', [['standard', 'Standard'], ['wide', 'Wide']]) + '</div></section>' +
+      '<section class="iws"><h4>App</h4><div class="iws-card list">' + row('iw-set-how', 'How it works', 'Tour') + (hh.unavailable ? '' : row('iw-set-hh', hh.role === 'member' ? 'Shared budget' : 'Household', 'Share with your spouse')) + row('iw-set-refresh', 'Refresh the app', 'Newest version') + (acct.is_admin ? row('iw-set-admin', 'Admin: receipt photo access') : '') + '</div><p class="iws-meta">On the home screen app you can also pull down from the top to refresh.</p></section>' +
+      '<section class="iws"><h4>Account</h4><div class="iws-card"><div style="font-size:15px;word-break:break-all">' + esc(acct.email) + '</div><div class="iws-meta">' + usage + '</div><div class="iws-meta"><b>Billing:</b> there is nothing to pay. Itemwise has no subscription or charges.</div></div><div class="iws-card list" style="margin-top:8px">' + row('iw-set-out', 'Sign out', ' ', 'iws-out') + '</div></section>';
+    const o = panel(h, 'Settings');
+    o.querySelectorAll('[data-pref]').forEach(b => b.onclick = () => {
+      setPref(b.dataset.pref, b.dataset.val);
+      o.querySelectorAll('[data-pref="' + b.dataset.pref + '"]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      if (b.dataset.pref === 'accent') showSettings();   /* theme previews pick up the new accent */
+    });
+    o.querySelector('#iw-set-refresh').onclick = () => { closePanel(); hardRefresh(); };
+    const hb = o.querySelector('#iw-set-hh'); if (hb) hb.onclick = () => { closePanel(); showHousehold(); };
+    o.querySelector('#iw-set-how').onclick = () => { closePanel(); walkthrough(true); };
     const ab = o.querySelector('#iw-set-admin'); if (ab) ab.onclick = () => { location.href = 'admin.html'; };
-    o.querySelector('#iw-set-out').onclick = () => { o.remove(); const x = document.getElementById('iw-out'); if (x) x.click(); };
+    o.querySelector('#iw-set-out').onclick = () => { closePanel(); const x = document.getElementById('iw-out'); if (x) x.click(); };
   }
   function gear() {
     if (document.getElementById('iw-gear')) return;
     const b = document.createElement('button'); b.id = 'iw-gear'; b.type = 'button'; b.setAttribute('aria-label', 'Settings');
     b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
     b.onclick = () => showSettings();
-    const top = document.querySelector('header.top');
+    const top = document.querySelector('#topact') || document.querySelector('header.top');
     if (top) top.appendChild(b); else { b.style.cssText += ';position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:12px;z-index:9000'; document.body.appendChild(b); }
   }
 
