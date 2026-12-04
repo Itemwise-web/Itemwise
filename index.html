@@ -803,7 +803,19 @@ function save(){if(tourDemo)return;saveLocal();if(typeof syncSoon==='function')s
 const hadSaved=!!load();
 let S=load()||freshState();
 /* Earlier versions defaulted Costco and Kroger to Groceries and Target to Household. Bring saved data in line. */
+function dedupeLinked(St){
+  let fixed=0;
+  if(Array.isArray(St.accts)){const keep=new Map(),out=[];
+    St.accts.slice().sort((a,b)=>(+a.id||0)-(+b.id||0)).forEach(a=>{if(!a.pl){out.push(a);return}const k=keep.get(a.pl);if(!k){keep.set(a.pl,a);out.push(a);return}
+      fixed++;const newer=String(a.upd||'')>String(k.upd||'')||(String(a.upd||'')===String(k.upd||'')&&(+a.id||0)>(+k.id||0));if(newer){['cents','upd','hold','name','inst','kind','avail'].forEach(f=>{if(a[f]!==undefined)k[f]=a[f]})}});
+    if(fixed)St.accts=St.accts.filter(a=>out.includes(a))}
+  if(Array.isArray(St.txs)){const rank=t=>({done:4,split:4,transfer:3,credit:3,auto:2,guess:1,review:0}[t.status]||0)+(t.manual?1:0)+(t.note?1:0),best=new Map();
+    St.txs.forEach(t=>{if(!t.pid)return;const k=best.get(t.pid);if(!k||rank(t)>rank(k))best.set(t.pid,t)});
+    const n=St.txs.length;St.txs=St.txs.filter(t=>!t.pid||best.get(t.pid)===t);fixed+=n-St.txs.length}
+  return fixed;
+}
 function migrate(){
+  dedupeLinked(S);
   const v=S.rv||1;if(v>=10)return;
   if(v<2){
     S.rules=S.rules.filter(r=>!((r.pattern==='COSTCO'||r.pattern==='KROGER')&&r.mode==='ask'));
@@ -3228,6 +3240,8 @@ function syKeepBase(){try{localStorage.setItem(SYBASE,JSON.stringify({uid:SY.uid
 function syStoredBase(){try{const b=JSON.parse(localStorage.getItem(SYBASE)||'null');return b&&b.uid===SY.uid?b.ser:null}catch(e){return null}}
 function syState(ser){if(!ser||!ser.meta)return null;let meta;try{meta=JSON.parse(ser.meta.j)}catch(e){return null}const txs=[];Object.keys(ser).filter(id=>id.startsWith('tx-')).sort().forEach(id=>{try{JSON.parse(ser[id].j).forEach(t=>txs.push(t))}catch(e){}});meta.txs=txs;return meta}
 const syEq=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b);
+/* the same bank account or the same bank charge, whatever its number here */
+const sySame=(x,y)=>!!((x.pl&&x.pl===y.pl)||(x.pid&&x.pid===y.pid)||(x.date&&x.date===y.date&&x.desc===y.desc&&x.cents===y.cents));
 const syObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const syIdArr=a=>Array.isArray(a)&&a.length>0&&a.every(x=>syObj(x)&&(typeof x.id==='number'||typeof x.id==='string'));
 /* Three-way merge: what changed on this device and what changed elsewhere both survive.
@@ -3245,7 +3259,7 @@ function syMerge3(b,l,r,ctx){
     const bm=new Map((Array.isArray(b)?b:[]).filter(syObj).map(x=>[x.id,x])),lm=new Map(l.map(x=>[x.id,x])),rm=new Map(r.map(x=>[x.id,x])),out=[];
     l.forEach(x=>{const y=rm.get(x.id),bx=bm.get(x.id);
       if(y===undefined){if(!bx||!syEq(x,bx))out.push(x);return}
-      if(!bx&&!syEq(x,y)){out.push(x);const c={...y,id:ctx.nextId()};out.push(c);return}   /* both made a new one with the same number: keep both */
+      if(!bx&&ctx.hasBase&&!syEq(x,y)&&!sySame(x,y)){out.push(x);const c={...y,id:ctx.nextId()};out.push(c);return}   /* both made a new one with the same number: keep both */
       out.push(syMerge3(bx,x,y,ctx))});
     r.forEach(y=>{if(lm.has(y.id))return;const bx=bm.get(y.id);if(!bx||!syEq(y,bx))out.push(y)});
     return out}
@@ -3253,7 +3267,8 @@ function syMerge3(b,l,r,ctx){
 }
 function syMergeStates(base,local,remote){
   let seq=Math.max(local.seq||0,remote.seq||0,...local.txs.map(t=>+t.id||0),...remote.txs.map(t=>+t.id||0));
-  const m=syMerge3(base||{},local,remote,{nextId:()=>++seq});
+  const m=syMerge3(base||{},local,remote,{nextId:()=>++seq,hasBase:!!base});
+  dedupeLinked(m);
   m.seq=Math.max(m.seq||0,seq);m.txs=(m.txs||[]).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
   return m;
 }
