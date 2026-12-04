@@ -667,19 +667,22 @@ html.iwp-lock,html.iwp-lock body{overflow:hidden}
   }
   function makeSample() {
     const fn = async () => { throw codeErr('images_unavailable'); };
-    fn.limits = async () => ({ images: { mediaTypes: MEDIA } });
+    fn.limits = async () => ({ images: { mediaTypes: MEDIA, maxCount: 20 } });
     fn.json = async (prompt, opts) => {
-      opts = opts || {}; const file = opts.images && opts.images[0]; if (!file) throw codeErr('images_unavailable');
-      const data = await shrink(file);
+      opts = opts || {}; const files = (opts.images || []).slice(0, 20); if (!files.length) throw codeErr('images_unavailable');
+      const images = [];
+      for (const f of files) images.push({ media_type: 'image/jpeg', data: await shrink(f) });
+      if (images.reduce((n, x) => n + x.data.length, 0) > 18e6) throw codeErr('too_big');
       let r;
       try {
         r = await fetch(cfg.SUPABASE_URL + '/functions/v1/read-receipt', {
           method: 'POST', signal: opts.signal,
           headers: { 'content-type': 'application/json', apikey: cfg.SUPABASE_ANON_KEY, authorization: 'Bearer ' + (session && session.access_token) },
-          body: JSON.stringify({ prompt, image: { media_type: 'image/jpeg', data } })
+          body: JSON.stringify({ prompt, images })
         });
-      } catch (e) { throw codeErr(e && e.name === 'AbortError' ? 'cancelled' : 'upstream_error'); }
+      } catch (e) { throw codeErr(e && e.name === 'AbortError' ? 'cancelled' : 'network'); }
       let body = {}; try { body = await r.json(); } catch (e) {}
+      if (r.status === 413) throw codeErr('too_big');
       if (!r.ok) throw codeErr(body.code || 'upstream_error');
       return parseJson(body.text);
     };

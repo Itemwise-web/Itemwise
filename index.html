@@ -451,6 +451,13 @@ button.crow:hover,button.crow.sel{background:var(--accent-soft)}
 .vtabs.sub{margin:2px 0 6px}.vtabs.sub button{font-size:12.5px;padding:3px 10px}
 .yrrow .addgrid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.yrchips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.yrchips button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:3px 10px;font-size:12.5px;cursor:pointer}.yrnote{background:var(--accent-soft);border-radius:10px;padding:10px 12px;margin:0 0 12px;display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
 .sgoal{padding:12px 0;border-top:1px solid var(--line)}.sgoal:first-of-type{border-top:0}.sgoal .ghead2{margin-bottom:4px}.sgoal .meta{margin:4px 0 0}.glpre{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.glpre button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:3px 10px;font-size:12.5px;cursor:pointer}.glsum{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px}.gladds .incrow{font-size:13.5px}
+
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.thumb{position:relative;width:64px;height:84px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface);display:flex;align-items:center;justify-content:center}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb .x{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:22px;padding:0;cursor:pointer}
+.linkbtn{color:var(--accent);text-decoration:underline;cursor:pointer}
+@media (max-width:760px){.tabs a{padding-left:8px;padding-right:8px}}
 </style>
 
 <div class="wrap">
@@ -1131,7 +1138,7 @@ function niceName(desc){
 const STARTER=true;
 const DEMO_AUTO=false;/*DEMO*/
 const groupOpen0=(g,gp,gs)=>!STARTER||arrange||expandedG.has(g)||(!collapsedG.has(g)&&(gp>0||gs>0));
-const VIEWS=[['overview','Overview'],['budgets','Budgets'],['activity','Activity'],['review','Review'],['import','Import'],['accounts','Accounts'],['rules','Rules'],['data','Data'],['more','More']];
+const VIEWS=[['overview','Overview'],['budgets','Budgets'],['activity','Activity'],['review','Review'],['import','Import'],['accounts','Accounts'],['rules','Rules'],['data','Data'],['scan','Scan'],['more','More']];
 const byDate=(a,b)=>b.date.localeCompare(a.date)||(b.id-a.id);
 let undoSnap=null;
 const snapshot=()=>JSON.stringify(S);
@@ -1218,13 +1225,13 @@ function readPaste(){
   render();toast(`Read ${p.items.length} items${p.taxFound?' and the tax line':''}. Check the categories, then save.`);
 }
 /* ---------- receipt photo: Claude reads the picture, the person checks it ---------- */
-let scanAI=null,scanOK=false,scanAccept='image/jpeg,image/png,image/webp,image/gif',scanCtl=null;
+let scanAI=null,scanOK=false,scanAccept='image/jpeg,image/png,image/webp,image/gif',scanCtl=null,scanMax=20;
 (async function initScan(){
   try{
     if(!(window.claude&&window.claude.use))return;
     const fn=await window.claude.use('sample');if(!fn)return;
     const lim=await fn.limits().catch(()=>null);
-    if(lim&&lim.images){scanAI=fn;scanOK=true;if(lim.images.mediaTypes&&lim.images.mediaTypes.length)scanAccept=lim.images.mediaTypes.join(',');render()}
+    if(lim&&lim.images){scanAI=fn;scanOK=true;{const mx=+(lim.images.maxCount||lim.images.maxImages||lim.images.max||0);if(mx>0)scanMax=Math.min(20,mx)}if(lim.images.mediaTypes&&lim.images.mediaTypes.length)scanAccept=lim.images.mediaTypes.join(',');render()}
   }catch(e){}
 })();
 const SCAN_ERR={
@@ -1239,11 +1246,14 @@ const SCAN_ERR={
   refused:'That photo could not be read. Try a clearer photo, or paste the text.',
   invalid_json:'I could not make sense of that photo. Try a clearer, flatter shot with the whole receipt in view.',
   empty_completion:'Nothing came back for that photo. Try a clearer shot.',
-  upstream_error:'The connection dropped while reading. Try again.'
+  upstream_error:'Reading the receipt failed. Try again in a minute. If it keeps failing, paste the receipt text instead.',
+  network:'Could not reach Itemwise. Check your connection and try again.',
+  too_big:'Those photos are too large to send together. Try fewer photos.'
 };
-function scanPrompt(t){
+function scanPrompt(t,n){
+  const parts=n>1?` The receipt comes as ${n} pictures, in order from the top of the receipt to the bottom. Pictures next to each other overlap, so a line can show at the bottom of one picture and again at the top of the next: list every purchased line only once.`:'';
   const about=t?` The bank charge it should match is $${(t.cents/100).toFixed(2)} at "${t.desc.replace(/\s+/g,' ').slice(0,60)}".`:'';
-  return `You are reading a photo of a store receipt for a household budgeting app.${about}
+  return `You are reading a photo of a store receipt for a household budgeting app.${parts}${about}
 
 Reply with ONLY one JSON object, no other text:
 {"store": string, "date": string or null, "items": [{"name": string, "price": number, "category": string, "taxable": boolean or null}], "tax": number, "total": number or null}
@@ -1258,6 +1268,44 @@ Rules:
 - total: the final amount charged, or null if you cannot see it.
 - Never list subtotal, tax, total, tender, change, loyalty savings or card lines as items.
 - If the photo is not a receipt, or has no readable items, reply {"store":"","items":[],"tax":0,"total":null}.`;
+}
+/* Long receipts: a tall photo shrunk to fit would be too narrow to read, so cut it into overlapping strips at full sharpness. */
+async function rcPrep(files){
+  const out=[];
+  for(const f of files){
+    let bmp=null;try{bmp=await createImageBitmap(f)}catch(e){out.push(f);continue}
+    const W=bmp.width,H=bmp.height;
+    if(H<=W*1.7||W<50){out.push(f);if(bmp.close)bmp.close();continue}
+    const SH=1400,OV=170;
+    let w=Math.min(W,1100),h=Math.round(H*w/W),n=Math.ceil((h-OV)/(SH-OV));
+    if(n>8){w=Math.max(600,Math.floor(W*(8*(SH-OV)+OV)/H));h=Math.round(H*w/W);n=Math.ceil((h-OV)/(SH-OV))}
+    const k=w/W;
+    for(let i=0;i<n;i++){
+      const y=i*(SH-OV),hh=Math.min(SH,h-y);if(hh<40)break;
+      const c=document.createElement('canvas');c.width=w;c.height=hh;
+      c.getContext('2d').drawImage(bmp,0,y/k,W,hh/k,0,0,w,hh);
+      const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.88));
+      if(blob)out.push(new File([blob],`part-${out.length+1}.jpg`,{type:'image/jpeg'}));
+    }
+    if(bmp.close)bmp.close();
+  }
+  return out.slice(0,scanMax);
+}
+/* Photos waiting to be read as one receipt: the Scan tab has its own, the split screen keeps them on the draft. */
+let scanTray=[],trayId=0;
+function trayAdd(tray,files){
+  const room=6-tray.length;
+  if(room<=0){toast('Six photos is the most for one receipt.');return}
+  files.slice(0,room).forEach(f=>{let url='';try{url=URL.createObjectURL(f)}catch(e){}tray.push({id:++trayId,file:f,url})});
+}
+function trayDrop(tray,i){const p=tray.splice(i,1)[0];if(p&&p.url)try{URL.revokeObjectURL(p.url)}catch(e){}}
+function trayClear(tray){while(tray.length)trayDrop(tray,0)}
+function trayHTML(tray,p,busy){
+  const cam=`<label class="btn${tray.length?'':' primary'}" for="${p}-cam">${tray.length?'Add the next part':'Take a photo'}</label><input type="file" id="${p}-cam" class="vh" accept="${scanAccept}" capture="environment" aria-label="Take a receipt photo">`;
+  const pick=`<label class="btn${tray.length?' small ghost':''}" for="${p}-pick">${tray.length?'Add from photos':'Choose from photos'}</label><input type="file" id="${p}-pick" class="vh" accept="${scanAccept}" multiple aria-label="Choose receipt photos">`;
+  if(!tray.length)return `<div class="actions">${cam}${pick}</div><p class="meta" style="margin:8px 0 0">Long receipt? Take it in parts, top to bottom, letting each photo overlap the last a little. Then tap Read receipt.</p>`;
+  const th=tray.map((x,i)=>`<span class="thumb">${x.url?`<img src="${x.url}" alt="Photo ${i+1}">`:`<span class="meta">Photo ${i+1}</span>`}<button type="button" class="x" data-act="${p}rm" data-i="${i}" aria-label="Remove photo ${i+1}">×</button></span>`).join('');
+  return `<div class="thumbs">${th}</div><p class="meta" style="margin:6px 0 8px">${tray.length} photo${tray.length===1?'':'s'} of one receipt. Add the next part if it did not all fit, overlapping a little.</p><div class="actions"><button class="btn primary" type="button" data-act="${p}read"${busy?' disabled':''}>Read receipt</button>${cam}${pick}<button class="btn small ghost" type="button" data-act="${p}clear">Clear</button></div>`;
 }
 /* Turn Claude's JSON into cents-based items, ignoring anything malformed. */
 function rcNormalize(r){
@@ -1283,20 +1331,20 @@ function rcLines(d,fb){
     return l;
   });
 }
-function scanReceipt(file){
+function scanReceipt(files){
   const t=find(openId);
-  if(!t||!draft||!scanAI||!file)return;
+  if(!t||!draft||!scanAI||!files||!files.length)return;
   const d0=draft;
   if(scanCtl)scanCtl.abort();
   const ctl=scanCtl=new AbortController();
   d0.scan='busy';render();
-  scanAI.json(scanPrompt(t),{images:[file],signal:ctl.signal}).then(r=>{
+  rcPrep(files).then(imgs=>scanAI.json(scanPrompt(t,imgs.length),{images:imgs,signal:ctl.signal})).then(r=>{
     if(draft!==d0||scanCtl!==ctl)return;
     const d=rcNormalize(r),lines=rcLines(d,fallbackCat(t));
     if(!lines.length){d0.scan={err:'No items could be read from that photo. Try a clearer shot, or paste the receipt text.'};render();return}
     lines.forEach(l=>draft.lines.push(l));
     if(d.tax>0)draft.tax=d.tax;
-    d0.scan=null;d0.paste=false;render();
+    d0.scan=null;d0.paste=false;if(d0.photos)trayClear(d0.photos);render();
     let msg=`Read ${lines.length} item${lines.length===1?'':'s'} from the photo.`;
     if(d.total!==null&&d.total!==t.cents)msg+=` The receipt total is ${fmt(d.total)} but the bank charge is ${fmt(t.cents)}, so check this is the right receipt.`;
     else msg+=' Check them against the receipt, then save.';
@@ -1335,9 +1383,9 @@ function rcApply(r,t){
   t.allocations=rollup(priceLines(lines,tax));t.status='done';t.manual=true;
   r.tid=t.id;r.state='filed';return true;
 }
-async function rcRun(files){
+async function rcRun(groups){
   if(!scanAI)return;
-  const batch=files.map(f=>({id:++rcSeq,name:f.name||'Receipt photo',state:'queued',file:f}));
+  const batch=groups.map(g=>({id:++rcSeq,name:g.name,state:'queued',files:g.files}));
   rcs=[...batch,...rcs];render();
   if(rcBusy)return;
   rcBusy=true;rcCtl=new AbortController();
@@ -1345,8 +1393,9 @@ async function rcRun(files){
   while((r=rcs.find(x=>x.state==='queued'))){
     r.state='reading';render();
     try{
-      const raw=await scanAI.json(scanPrompt(null),{images:[r.file],signal:rcCtl.signal});
-      const d=rcNormalize(raw);delete r.file;
+      const imgs=await rcPrep(r.files);
+      const raw=await scanAI.json(scanPrompt(null,imgs.length),{images:imgs,signal:rcCtl.signal});
+      const d=rcNormalize(raw);delete r.files;
       if(!d.items.length){r.state='err';r.err='No items could be read from this photo. Try a clearer, flatter shot with the whole receipt in view.';continue}
       r.data=d;
       const m=rcMatch(d);
@@ -1355,10 +1404,10 @@ async function rcRun(files){
       else if(rcAddNew(r)){save()}
       else{r.state='pick';r.options=rcCandidates(d).slice(0,40).map(t=>t.id)}
     }catch(e){
-      delete r.file;
-      if(e&&e.code==='cancelled'){r.state='err';r.err='Stopped.';rcs.filter(x=>x.state==='queued').forEach(x=>{x.state='err';x.err='Skipped.';delete x.file});break}
+      delete r.files;
+      if(e&&e.code==='cancelled'){r.state='err';r.err='Stopped.';rcs.filter(x=>x.state==='queued').forEach(x=>{x.state='err';x.err='Skipped.';delete x.files});break}
       r.state='err';r.err=SCAN_ERR[e&&e.code]||SCAN_ERR.upstream_error;
-      if(e&&(e.code==='not_granted'||e.code==='sampling_disabled'||e.code==='rate_limited'||e.code==='session_expired')){rcs.filter(x=>x.state==='queued').forEach(x=>{x.state='err';x.err='Skipped.';delete x.file});break}
+      if(e&&(e.code==='not_granted'||e.code==='sampling_disabled'||e.code==='rate_limited'||e.code==='session_expired')){rcs.filter(x=>x.state==='queued').forEach(x=>{x.state='err';x.err='Skipped.';delete x.files});break}
     }finally{render()}
   }
   rcBusy=false;rcCtl=null;render();
@@ -1389,7 +1438,7 @@ function rcUndo(r){
   reeval();r.state='undone';commit();toast('Split removed. The charge is back to how it was before the photo.');
 }
 function rcHTML(){
-  if(!scanOK)return `<section class="card" style="margin-bottom:16px"><h3>Receipt photos</h3><p class="meta" style="margin:4px 0 0">Reading receipt photos works when this page is opened in Claude. You can still paste receipt text in the split screen.</p></section>`;
+  if(!scanOK)return `<section class="card" style="margin-bottom:16px"><h3>Scan a receipt</h3><p class="meta" style="margin:4px 0 0">Reading receipt photos is not turned on for this account yet. You can still paste receipt text when you split a charge.</p></section>`;
   const rows=rcs.map(r=>{
     const head=`<b>${esc(r.name)}</b>`;
     if(r.state==='queued')return `<div class="rc">${head}<span class="meta">Waiting</span></div>`;
@@ -1405,8 +1454,11 @@ function rcHTML(){
     const opts=r.options.map(tid=>find(tid)).filter(Boolean).map(t=>`<option value="${t.id}">${fd(t.date)} · ${esc(t.desc.slice(0,28))} · ${fmt(t.cents)}</option>`).join('');
     return `<div class="rc">${head}<div class="status warn"><span>Read ${what}. ${rcMatch(d).length>1?'More than one charge fits.':'No bank charge has exactly this total.'} Choose the charge it belongs to, or add it as a new one.</span></div><div class="actions" style="margin-top:6px"><select id="rcsel-${r.id}" aria-label="Charge for ${esc(r.name)}">${opts}</select><button class="btn small primary" type="button" data-act="rcuse" data-id="${r.id}">Use this charge</button><button class="btn small" type="button" data-act="rcnew" data-id="${r.id}">Add as a new charge instead</button></div></div>`;
   }).join('');
-  return `<section class="card" style="margin-bottom:16px"><h3>Receipt photos</h3><p class="meta" style="margin:4px 0 10px">Pick one or more receipt photos from your photo library. Claude reads each one and adds it as a new charge with the items already split. If your bank file already has that charge, it is matched to it instead. Importing your bank file later checks every receipt against it. Photos are sent to Claude to read and are not stored.</p><div class="actions"><label class="btn primary" for="rcimgs">Choose receipt photos</label><input type="file" id="rcimgs" class="vh" multiple accept="${scanAccept}" aria-label="Receipt photos">${rcBusy?'<button class="btn small" type="button" data-act="rcstop">Stop</button>':''}</div>${rows?`<div class="rcs" style="margin-top:10px">${rows}</div>`:''}</section>`;
+  return `<section class="card" style="margin-bottom:16px"><h3>New receipt</h3><p class="meta" style="margin:4px 0 10px">Claude reads every line, splits it into your categories, and files it with the matching bank charge. If there is no match yet, it is added as a new charge and matched when your bank catches up. Photos are sent to Claude to read and are not stored.</p>${trayHTML(scanTray,'sc',rcBusy)}</section>
+  ${rows?`<section class="card" style="margin-bottom:16px"><h3>Recent scans</h3>${rcBusy?'<div class="actions" style="margin:4px 0 8px"><button class="btn small" type="button" data-act="rcstop">Stop</button></div>':''}<div class="rcs">${rows}</div></section>`:''}
+  <p class="meta" style="margin:0 0 16px">Several receipts at once? <label class="linkbtn" for="rcimgs">Choose them together</label><input type="file" id="rcimgs" class="vh" multiple accept="${scanAccept}" aria-label="Several receipt photos, one per receipt"> and each photo is read as its own receipt.</p>`;
 }
+function viewScan(){return `<p class="lede">Snap a receipt and Claude splits it into items for you.</p>`+rcHTML()}
 function addLine(){
   const a=draft.add||{},name=(a.name||'').trim(),cents=parseMoney(a.amt||'');
   if(!name){toast('Give the item a name.');return}
@@ -1473,14 +1525,14 @@ function renderStrip(){
     <div class="cell"><span class="lbl">In budgets</span><b>${fmt(st.inBudgets)}</b><small>of ${fmt(budgeted)} budgeted</small></div>
     ${st.pending?`<a class="cell attn" href="#review" aria-label="Needs review: ${fmt(st.unalloc)}, ${st.pending} purchases. Open Review"><span class="lbl">Needs review</span><b>${fmt(st.unalloc)}</b><small>${st.pending} purchase${st.pending===1?'':'s'}</small></a>`:`<div class="cell"><span class="lbl">Needs review</span><b>${fmt(st.unalloc)}</b><small>All clear</small></div>`}`;
 }
-const TAB_LABELS={overview:'Home',budgets:'Budgets',activity:'Transactions',data:'Data',more:'More'};
+const TAB_LABELS={overview:'Home',budgets:'Budgets',activity:'Transactions',data:'Data',scan:'Scan',more:'More'};
 const MORE_TABS=['accounts','import','rules'],MORE_LABELS={accounts:'Accounts',import:'Import',rules:'Rules'};
 const BAR_N=4;
-const TAB_DESC={more:'Accounts, Import and Rules.',overview:'What is left to spend this month, plus your dashboards.',budgets:'Plans, income, goals and spending by category.',activity:'Every charge, with the ones that need a decision at the top.',import:'Bring in a bank file or receipts, and back up or restore your data.',accounts:'Bank, savings, investment and debt balances.',rules:'Which stores file themselves.',data:'Reads on your spending by month and by week.'};
-const DEFAULT_TABS=['overview','budgets','activity','data','more'];
+const TAB_DESC={scan:'Snap a receipt and Claude splits it into items.',more:'Accounts, Import and Rules.',overview:'What is left to spend this month, plus your dashboards.',budgets:'Plans, income, goals and spending by category.',activity:'Every charge, with the ones that need a decision at the top.',import:'Bring in a bank file, and back up or restore your data.',accounts:'Bank, savings, investment and debt balances.',rules:'Which stores file themselves.',data:'Reads on your spending by month and by week.'};
+const DEFAULT_TABS=['overview','budgets','activity','data','scan','more'];
 function tabCfg(){
   const t=S.tabs||{},order=(Array.isArray(t.order)?t.order:[]).filter((k,i,a)=>TAB_LABELS[k]&&a.indexOf(k)===i);
-  DEFAULT_TABS.forEach(k=>{if(!order.includes(k))order.push(k)});
+  DEFAULT_TABS.forEach((k,di)=>{if(!order.includes(k)){const nx=DEFAULT_TABS.slice(di+1).find(x=>order.includes(x));order.splice(nx?order.indexOf(nx):order.length,0,k)}});
   const hidden=(Array.isArray(t.hidden)?t.hidden:[]).filter(k=>TAB_LABELS[k]);
   if(order.every(k=>hidden.includes(k)))hidden.length=0;
   return {order,hidden};
@@ -1494,10 +1546,10 @@ function renderTabs(){
 }
 function render(){
   _actM=null;_actS=null;ensureMonth();renderNotice();renderMonthbar();renderTally();renderStrip();renderTabs();
-  const fn={overview:viewOverview,accounts:viewAccounts,review:viewReview,budgets:viewBudgets,activity:viewActivity,import:viewImport,rules:viewRules,data:viewData,more:viewMore}[view]||viewReview;
+  const fn={overview:viewOverview,accounts:viewAccounts,review:viewReview,budgets:viewBudgets,activity:viewActivity,import:viewImport,rules:viewRules,data:viewData,scan:viewScan,more:viewMore}[view]||viewReview;
   panelExtra=null;if(view!=='budgets'){yearOpen=false;goalPanel=null}
   notifySoon();
-  $('#view').innerHTML=moreBackHTML()+fn();{const mb=$('#monthbar');if(mb)mb.style.display=view==='more'?'none':''}
+  $('#view').innerHTML=moreBackHTML()+fn();{const mb=$('#monthbar');if(mb)mb.style.display=(view==='more'||view==='scan')?'none':''}
   renderPanel();
 }
 
@@ -1516,7 +1568,7 @@ function editorHTML(t){
   let scanBlock='';
   if(scanOK){
     if(draft.scan==='busy')scanBlock=`<div class="status warn" role="status"><span>Reading your receipt photo. This can take up to a minute.</span><button class="btn small" type="button" data-act="scancancel">Stop</button></div>`;
-    else scanBlock=`<div class="pastebox"><label class="btn small primary" for="rcpt-img">Add a receipt photo</label><input type="file" id="rcpt-img" class="vh" accept="${scanAccept}" aria-label="Receipt photo"><span class="meta" style="margin-left:8px">Choose one from your photo library or take a new one. It is sent to Claude to read and is not stored.</span>${draft.scan&&draft.scan.err?`<div class="status bad" role="alert" style="margin-top:8px"><span>${esc(draft.scan.err)}</span></div>`:''}</div>`;
+    else scanBlock=`<div class="pastebox">${trayHTML(draft.photos||(draft.photos=[]),'ed',false)}${draft.scan&&draft.scan.err?`<div class="status bad" role="alert" style="margin-top:8px"><span>${esc(draft.scan.err)}</span></div>`:''}</div>`;
   }
   return `<div class="receipt">
     <div class="head"><span>${esc(t.desc)} · ${fd(t.date)}</span><span>${t.split?'Your split':'New split'}</span></div>
@@ -2040,7 +2092,7 @@ function mapSelect(key,label){
 function effMap(){const m=imp.map;return imp.mode==='single'?{...m,debit:-1,credit:-1}:{...m,amount:-1}}
 function viewImport(){return viewImport0()+backupHTML()}
 function viewImport0(){
-  let h=`<p class="lede">Import a CSV you downloaded from your bank or credit card. The file itself is read in this browser, then the charges are saved to your account. Importing the same file twice adds nothing new.</p>`+rcHTML();
+  let h=`<p class="lede">Import a CSV you downloaded from your bank or credit card. The file itself is read in this browser, then the charges are saved to your account. Importing the same file twice adds nothing new. Receipt photos are in the Scan tab.</p>`;
   h+=`<section class="card"><h3>1. Choose your file</h3><div class="actions"><input type="file" id="csvfile" accept=".csv,.txt,text/csv" aria-label="CSV file"><button class="btn small" type="button" data-act="sample-csv">Use a sample bank CSV</button></div><p class="meta" style="margin:10px 0 6px">Or paste the file's text:</p><textarea id="csvtext" placeholder="Date,Description,Amount" aria-label="CSV text">${esc(imp?imp.text:'')}</textarea><div class="actions" style="margin-top:8px"><button class="btn primary" type="button" data-act="readcsv">Read it</button></div></section>`;
   if(imp&&imp.rows&&imp.map){
     const built=buildRows(imp.rows,effMap(),imp.negIsSpend),dd=dedupe(built.rows,S.txs.concat(S.dismissed||[]));
@@ -2171,7 +2223,7 @@ let notifyT=null;function notifySoon(){clearTimeout(notifyT);notifyT=setTimeout(
 window.iwNotifyScan=notifySoon;
 /* More: the less-used pages, one tap away. */
 function viewMore(){
-  const ic={accounts:'$',import:'⇪',rules:'≡'},sub={accounts:`${(S.accts||[]).length} account${(S.accts||[]).length===1?'':'s'}`,import:'Bank files, receipts, backups',rules:`${S.rules.length} store rule${S.rules.length===1?'':'s'}`};
+  const ic={accounts:'$',import:'⇪',rules:'≡'},sub={accounts:`${(S.accts||[]).length} account${(S.accts||[]).length===1?'':'s'}`,import:'Bank files and backups',rules:`${S.rules.length} store rule${S.rules.length===1?'':'s'}`};
   return `<div class="morelist">${MORE_TABS.map(k=>`<a class="card moreitem" href="#${k}"><span class="moreic" aria-hidden="true">${ic[k]}</span><span class="moretx"><b>${MORE_LABELS[k]}</b><span class="meta">${esc(TAB_DESC[k])}</span><span class="meta">${esc(sub[k])}</span></span><span aria-hidden="true" class="morego">›</span></a>`).join('')}</div>`;
 }
 function moreBackHTML(){return MORE_TABS.includes(view)?`<a class="moreback" href="#more">‹ More</a>`:''}
@@ -2879,6 +2931,12 @@ document.addEventListener('click',e=>{
     case 'addline':addLine();break;
     case 'remainder':addRemainder();break;
     case 'rcstop':if(rcCtl)rcCtl.abort();break;
+    case 'scread':{if(!scanTray.length)break;const fs=scanTray.map(x=>x.file),n=fs.length;trayClear(scanTray);rcRun([{name:n>1?`Receipt (${n} photos)`:'Receipt photo',files:fs}]);break}
+    case 'scclear':trayClear(scanTray);render();break;
+    case 'scrm':trayDrop(scanTray,+b.dataset.i);render();break;
+    case 'edread':{if(draft&&draft.photos&&draft.photos.length)scanReceipt(draft.photos.map(x=>x.file));break}
+    case 'edclear':if(draft&&draft.photos){trayClear(draft.photos);render()}break;
+    case 'edrm':if(draft&&draft.photos){trayDrop(draft.photos,+b.dataset.i);render()}break;
     case 'rcnew':{const r=rcs.find(x=>x.id===id);if(r&&r.data){const snap=snapshot();if(rcAddNew(r)){commit();toast('Added as a new charge.',snap)}else toast('That receipt has no items to add.')}break}
     case 'rcswitch':{const r=rcs.find(x=>x.id===id);if(r&&r.created){const t=find(r.tid);if(t)S.txs=S.txs.filter(x=>x.id!==t.id);r.created=false;r.state='pick';r.options=rcCandidates(r.data).slice(0,40).map(x=>x.id);commit()}break}
     case 'rcundo':{const r=rcs.find(x=>x.id===id);if(r)rcUndo(r);break}
@@ -3190,8 +3248,9 @@ document.addEventListener('change',e=>{
   if(d.aftype!==undefined){addF.type=el.value;return}
   if(id==='csvfile'){const f=el.files&&el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{imp={text:String(r.result)};readCsv()};r.onerror=()=>toast('That file could not be read.');r.readAsText(f);return}
   if(id==='restorefile'){const f=el.files&&el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>restoreFrom(String(r.result));r.readAsText(f);return}
-  if(id==='rcpt-img'){const f=el.files&&el.files[0];el.value='';if(f)scanReceipt(f);return}
-  if(id==='rcimgs'){const fs=[...(el.files||[])];el.value='';if(fs.length)rcRun(fs);return}
+  if(id==='sc-cam'||id==='sc-pick'){const fs=[...(el.files||[])];el.value='';if(fs.length){trayAdd(scanTray,fs);render()}return}
+  if(id==='ed-cam'||id==='ed-pick'){const fs=[...(el.files||[])];el.value='';if(fs.length&&draft){trayAdd(draft.photos||(draft.photos=[]),fs);draft.scan=null;render()}return}
+  if(id==='rcimgs'){const fs=[...(el.files||[])];el.value='';if(fs.length)rcRun(fs.map(f=>({name:f.name||'Receipt photo',files:[f]})));return}
   if(d.gcat){const t=find(+d.gcat);if(t)t.allocations=[{cat:el.value,cents:t.cents}];commit();return}
   if(d.map!==undefined&&imp){imp.map[d.map]=+el.value;render();return}
   if(d.mode!==undefined&&imp){imp.mode=el.value;render();return}
