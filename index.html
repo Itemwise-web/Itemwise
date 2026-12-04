@@ -345,6 +345,8 @@ table.prev td.r,table.prev th.r{text-align:right}
 .rvhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .settlehead{align-items:center;gap:8px;flex-wrap:wrap}.settlehead .catbtn{display:flex;gap:6px;align-items:flex-start;text-align:left;flex:1;min-width:0}.settlehead .catbtn b{display:block}.settlesum{display:block;font-weight:400}
 .rvq{margin:14px 0 8px;font-weight:600}
+.rvnote{display:flex;flex-direction:column;gap:4px;margin:12px 0 4px}.rvnote span{font-size:13px;font-weight:600}.rvnote em{font-weight:400;opacity:.7;font-style:normal}.rvnote input{width:100%;box-sizing:border-box}
+.cedit{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
 .morelist{display:flex;flex-direction:column;gap:10px}.moreitem{display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit}.moreic{width:44px;height:44px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}.moretx{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}.moretx b{font-size:17px}.morego{font-size:24px;opacity:.5}.moreback{display:inline-block;margin:0 0 10px;color:var(--accent);text-decoration:none;font-weight:600}
 .demon{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .dowchart{display:flex;gap:6px;height:130px}.dowc{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}.dowc .rhbox i{background:var(--accent)}.dowc.top .rhbox i{background:var(--warn)}.dowc.top .rhm{font-weight:700}
@@ -1425,6 +1427,7 @@ function saveSplit(){
   closeEditor();commit();
   toast(`Split saved across ${n} categor${n===1?'y':'ies'}. The ${fmt(t.cents)} is counted once.${extra}`,snap);
 }
+function rvKeepNote(id){const i=$('#rvn-'+id),t=find(id);if(!i||!t)return;const v=i.value.trim().slice(0,200);if(v)t.note=v;else delete t.note}
 function assign(id,cat){
   const snap=snapshot();
   const t=find(id),remEl=$('#rem-'+id),patEl=$('#pat-'+id);
@@ -1809,7 +1812,8 @@ function viewBudgets(){
     const gf=(goalEdit===c)?goalFormHTML(c,tr)
       :`<div class="actions">${tr.goal?`<span class="meta">Goal: ${fmt(tr.goal.target)} by ${monthLabel(tr.goal.by)}</span><button class="btn small" type="button" data-act="goaledit" data-name="${esc(c)}">Edit goal</button><button class="btn small ghost" type="button" data-act="goalrm" data-name="${esc(c)}">Remove goal</button>`:`<button class="btn small" type="button" data-act="goaledit" data-name="${esc(c)}">Set a savings goal</button>`}</div>`;
     const hist=catHistHTML(c,tr);
-    const cset=hist+`<div class="cset"><label class="field"><input type="checkbox" data-roll="${esc(c)}"${tr.roll?' checked':''}> Save up what I don't spend (it carries into next month)</label>${tr.roll?rollBaseHTML(c,tr):''}${gf}</div>`;
+    const ced=c==='Other'?'':`<div class="cedit"><button class="btn small ghost" type="button" data-act="renstart" data-kind="cat" data-name="${esc(c)}">✎ Rename</button><button class="btn small ghost" type="button" data-act="cdel" data-name="${esc(c)}">Delete category</button></div>${renaming&&renaming.kind==='cat'&&renaming.name===c&&!arrange?renBox('cat',c):''}`;
+    const cset=ced+hist+`<div class="cset"><label class="field"><input type="checkbox" data-roll="${esc(c)}"${tr.roll?' checked':''}> Save up what I don't spend (it carries into next month)</label>${tr.roll?rollBaseHTML(c,tr):''}${gf}</div>`;
     const dflt=todayISO.startsWith(curMonth)?todayISO:curMonth+'-01';
     const addBox=`<div class="cadd"><b>Add a charge to ${esc(c)}</b><div class="addgrid"><label>Date<input type="date" id="ca-date" value="${dflt}" min="${curMonth}-01" max="${curMonth}-${String(daysIn(curMonth)).padStart(2,'0')}"></label><label>Where<input type="text" id="ca-desc" placeholder="Chick-fil-A" autocomplete="off"></label><label>Amount<input type="text" id="ca-amt" inputmode="decimal" placeholder="0.00"></label><label class="wide">Description (optional)<input type="text" id="ca-note" maxlength="200" placeholder="Amazon: dog food" autocomplete="off"></label><label class="wide fall"><input type="checkbox" id="ca-pend"> Hasn't posted at the bank yet</label></div><div class="actions" style="margin-top:6px"><button class="btn small primary" type="button" data-act="catadd" data-name="${esc(c)}">Add charge</button></div></div>`;
     const es=[];
@@ -2650,7 +2654,7 @@ function rvCardHTML(t,n){
   const rk=rvRank(t).slice(0,3),sug=rk.map(x=>x.c),gas=(r&&r.gas&&t.cents>0&&S.cats.includes('Fuel')&&!sug.includes('Fuel'));
   const chips=rk.map(x=>`<button class="btn rvchip" type="button" data-act="assigncat" data-id="${t.id}" data-cat="${esc(x.c)}"${x.why?` title="${esc(x.why)}"`:''}>${esc(x.c)}</button>`).join('')+(gas?`<button class="btn rvchip" type="button" data-act="assigncat" data-id="${t.id}" data-cat="Gas">It was gas</button>`:'');
   return `<article class="card rvcard" aria-label="Charge to sort"><p class="rvcount">${n} left to sort</p><div class="rvhead"><div><h3 title="${esc(t.desc)}">${esc(niceName(t.desc))}</h3><p class="meta">${reviewReason(t)}</p><p class="raw" title="${esc(t.desc)}">${esc(t.desc)}</p></div><div class="amt${t.cents<0?' neg':''}">${fmt(t.cents)}</div></div>
-   ${open?editorHTML(t):`<p class="rvq">Where did this go?</p><div class="rvchips">${chips}</div>${rk[0]&&rk[0].why&&!/^One of/.test(rk[0].why)?`<p class="meta rvwhy">Top pick: ${esc(rk[0].why)}</p>`:''}<div class="actions"><label>Another category <select id="q-${t.id}">${catOpts(def)}</select></label><button class="btn" type="button" data-act="assign" data-id="${t.id}">Assign</button></div>${remember}<div class="actions rvfoot">${t.cents>0?`<button class="btn small" type="button" data-act="open" data-id="${t.id}">Split with a receipt</button>`:''}${n>1?`<button class="btn small ghost" type="button" data-act="rvskip" data-id="${t.id}">Skip for now</button>`:''}<span class="sp"></span><button class="btn small ghost" type="button" data-act="dismiss" data-id="${t.id}" title="Take this out of Itemwise. It stays out if you import the same file again.">Remove</button></div>`}</article>`;
+   ${open?editorHTML(t):`<p class="rvq">Where did this go?</p><div class="rvchips">${chips}</div>${rk[0]&&rk[0].why&&!/^One of/.test(rk[0].why)?`<p class="meta rvwhy">Top pick: ${esc(rk[0].why)}</p>`:''}<label class="rvnote"><span>Description <em>(optional)</em></span><input type="text" id="rvn-${t.id}" maxlength="200" value="${esc(t.note||'')}" placeholder="What was it? Dog food, a birthday gift…" autocomplete="off"></label><div class="actions"><label>Another category <select id="q-${t.id}">${catOpts(def)}</select></label><button class="btn" type="button" data-act="assign" data-id="${t.id}">Assign</button></div>${remember}<div class="actions rvfoot">${t.cents>0?`<button class="btn small" type="button" data-act="open" data-id="${t.id}">Split with a receipt</button>`:''}${n>1?`<button class="btn small ghost" type="button" data-act="rvskip" data-id="${t.id}">Skip for now</button>`:''}<span class="sp"></span><button class="btn small ghost" type="button" data-act="dismiss" data-id="${t.id}" title="Take this out of Itemwise. It stays out if you import the same file again.">Remove</button></div>`}</article>`;
 }
 function sheetHTML(){
   const incs=(planFor(curMonth).income||[]),n=lookCount();
@@ -2696,8 +2700,9 @@ let noteIdx=0;
 /* Month cards share one spot and show one at a time, most urgent first. */
 function renderTally(){
   const e=$('#tally');if(!e)return;
-  const tally=(curMonth&&stats(curMonth).n&&tallyReady(curMonth))?(()=>{const nw=wrapCandidate()===curMonth,mn=monthLabel(curMonth).split(' ')[0];return `<button class="tally" type="button" data-act="wrapopen" data-m="${curMonth}"><span><b>The Tally</b> - Your ${esc(mn)} review${nw?' <em class="tnew">New</em>':''}</span><span aria-hidden="true" class="tgo">Watch ›</span></button>`})():'';
-  const q=[settleHTML(),startPlanHTML(),yearOfferHTML(),tally].filter(Boolean),n=q.length;
+  const pmT=ymAdd(todayKey,-1),tm=(curMonth&&stats(curMonth).n&&tallyReady(curMonth))?curMonth:(curMonth===todayKey&&tallyReady(pmT)&&stats(pmT).n?pmT:null);
+  const tally=tm&&(view==='overview'||view==='budgets')?(()=>{const nw=wrapCandidate()===tm,mn=monthLabel(tm).split(' ')[0];return `<button class="tally" type="button" data-act="wrapopen" data-m="${tm}"><span><b>The Tally</b> - Your ${esc(mn)} review${nw?' <em class="tnew">New</em>':''}</span><span aria-hidden="true" class="tgo">Watch ›</span></button>`})():'';
+  const tNew=tm&&wrapCandidate()===tm,q=(tNew?[tally,settleHTML(),startPlanHTML(),yearOfferHTML()]:[settleHTML(),startPlanHTML(),yearOfferHTML(),tally]).filter(Boolean),n=q.length;
   if(!n){e.innerHTML='';return}
   const i=((noteIdx%n)+n)%n;
   e.innerHTML=q[i]+(n>1?`<div class="qnav"><button class="btn small ghost" type="button" data-act="qprev" aria-label="Previous card">‹</button><span class="meta">${i+1} of ${n}</span><button class="btn small ghost" type="button" data-act="qnext" aria-label="Next card">›</button></div>`:'');
@@ -2852,8 +2857,8 @@ document.addEventListener('click',e=>{
     case 'wrapreplay':if(wrapSt){wrapSt.i=0;wrapRender()}break;
     case 'cancel':closeEditor();render();break;
     case 'save':saveSplit();break;
-    case 'assign':assign(id,$('#q-'+id).value);break;
-    case 'assigncat':assign(id,b.dataset.cat);break;
+    case 'assign':rvKeepNote(id);assign(id,$('#q-'+id).value);break;
+    case 'assigncat':rvKeepNote(id);assign(id,b.dataset.cat);break;
     case 'rmline':draft.lines.splice(+b.dataset.i,1);render();break;
     case 'tog':{const l=draft.lines[+b.dataset.i];l.taxable=!l.taxable;render();break}
     case 'addline':addLine();break;
@@ -2887,7 +2892,7 @@ document.addEventListener('click',e=>{
     case 'setupamounts':groupedCats().forEach(([g])=>{expandedG.add(g);collapsedG.delete(g)});render();break;
     case 'renstart':renaming={kind:b.dataset.kind,name:b.dataset.name};render();{const i=$('#ren-in');if(i){i.focus();i.select()}}break;
     case 'rencancel':renaming=null;render();break;
-    case 'rensave':{const v=($('#ren-in')||{}).value,msg=b.dataset.kind==='group'?renameGroup(b.dataset.name,v):renameCategory(b.dataset.name,v);if(msg){toast(msg);break}renaming=null;render();break}
+    case 'rensave':{const v=($('#ren-in')||{}).value,msg=b.dataset.kind==='group'?renameGroup(b.dataset.name,v):renameCategory(b.dataset.name,v);if(msg){toast(msg);break}if(b.dataset.kind!=='group'&&openCats.has(b.dataset.name)){openCats.delete(b.dataset.name);const nn=S.cats.find(x=>x.toLowerCase()===String(v).trim().toLowerCase());if(nn)openCats.add(nn)}renaming=null;render();break}
     case 'tabup':case 'tabdown':{const c=tabCfg(),k=b.dataset.k,i=c.order.indexOf(k),j=a==='tabup'?i-1:i+1;if(i<0||j<0||j>=c.order.length)break;[c.order[i],c.order[j]]=[c.order[j],c.order[i]];S.tabs={order:c.order,hidden:c.hidden};commit();break}
     case 'tabtog':{const c=tabCfg(),k=b.dataset.k,i=c.hidden.indexOf(k);if(i>=0)c.hidden.splice(i,1);else{if(c.order.filter(x=>!c.hidden.includes(x)).length<=1){toast('Keep at least one tab showing.');break}c.hidden.push(k)}S.tabs={order:c.order,hidden:c.hidden};commit();break}
     case 'tabreset':S.tabs=undefined;delete S.tabs;commit();toast('Tabs are back in their original order.');break;
@@ -3155,6 +3160,7 @@ document.addEventListener('change',e=>{
   if(d.cmove!==undefined){normGroups();const from=S.groups.find(g=>g.cats.includes(d.cmove)),to=S.groups.find(g=>g.name===el.value);if(from&&to&&from!==to){from.cats=from.cats.filter(c=>c!==d.cmove);to.cats.push(d.cmove);S.groups=S.groups.filter(g=>g.cats.length);commit();toast(`${d.cmove} moved to ${el.value}.`)}return}
   if(d.dsc!==undefined&&dsplit){dsplit.rows[+d.dsc].cat=el.value;render();return}
   if(d.dsa!==undefined&&dsplit){dsplit.rows[+d.dsa].amt=el.value;render();return}
+  if(el.id&&el.id.startsWith('rvn-')){rvKeepNote(+el.id.slice(4));save();return}   /* saved quietly, so a tap on a category still lands */
   if(d.rollfrom!==undefined){const tr=(S.track||{})[d.rollfrom];if(tr&&tr.roll&&/^\d{4}-\d{2}$/.test(el.value)){const snap=snapshot();tr.rollFrom=el.value;commit();toast(`${d.rollfrom} now counts from ${monthLabel(el.value)}.`,snap)}return}
   if(d.roll!==undefined){
     const c=d.roll;S.track=S.track||{};const tr=S.track[c]=S.track[c]||{};
