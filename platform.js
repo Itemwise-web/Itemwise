@@ -264,8 +264,10 @@
 :root[data-density="compact"] .wrap{padding-block-start:10px}
 :root[data-density="compact"] .incrow{padding:3px 0}
 :root[data-density="compact"] .tabs{margin-bottom:12px}
-:root[data-size="large"] .wrap{zoom:1.15}
-:root[data-size="xl"] .wrap{zoom:1.3}
+:root[data-size="large"] .wrap>*:not(.tabs){zoom:1.15}
+:root[data-size="xl"] .wrap>*:not(.tabs){zoom:1.3}
+:root[data-size="large"] .tabs a{font-size:12.5px}
+:root[data-size="xl"] .tabs a{font-size:13.5px}
 :root[data-width="wide"] .wrap{max-width:1280px}
 #topact #iw-gear{width:38px;height:38px}
 #iw-gear{width:44px;height:44px;border-radius:50%;border:1px solid var(--line,#3a4452);background:var(--surface,#1a212b);color:var(--ink,#e8ecf1);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:none}
