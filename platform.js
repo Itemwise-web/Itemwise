@@ -404,12 +404,12 @@ html.iwp-lock,html.iwp-lock body{overflow:hidden}
     const themes = '<div class="iws-themes" role="group" aria-label="Theme">' + Object.keys(THEMES).map(k => '<button type="button" class="iws-th" data-pref="theme" data-val="' + k + '" aria-pressed="' + (prefs.theme === k) + '"><span class="iws-prev" style="' + prevOf(k) + '">' + barOf(k) + '</span>' + THEMES[k][0] + '</button>').join('') + '</div>';
     const dots = '<div class="iws-dots" role="group" aria-label="Accent color">' + Object.keys(ACCENTS).map(k => '<button type="button" class="iws-dot" data-pref="accent" data-val="' + k + '" aria-pressed="' + (prefs.accent === k) + '" aria-label="' + ACCENTS[k][0] + '" title="' + ACCENTS[k][0] + '" style="background:' + ACCENTS[k][1] + '"></button>').join('') + '</div>';
     const row = (id, t, hint, cls) => '<button type="button" id="' + id + '" class="iws-row' + (cls ? ' ' + cls : '') + '">' + t + (hint ? '<span>' + hint + '</span>' : '<span>›</span>') + '</button>';
-    const usage = acct.ai_enabled ? 'Receipt photo reads this month: <b>' + (acct.used || 0) + '</b> of ' + acct.ai_monthly_cap : 'Receipt photo reading is not turned on for this account yet.';
+    const usage = acct.ai_enabled ? 'Claude uses this month (receipt reads and questions): <b>' + (acct.used || 0) + '</b> of ' + acct.ai_monthly_cap : 'Claude features (receipt reading, Ask Itemwise, the budget builder) are not turned on for this account yet.';
     const h =
       '<section class="iws"><h4>Appearance</h4><div class="iws-card"><div class="iws-lbl">Theme</div>' + themes + '<div class="iws-lbl">Accent color</div>' + dots + '</div></section>' +
       '<section class="iws"><h4>Layout</h4><div class="iws-card">' + seg('Text size', 'size', [['normal', 'Normal'], ['large', 'Large'], ['xl', 'Largest']]) + seg('Spacing', 'density', [['comfortable', 'Comfortable'], ['compact', 'Compact']]) + seg('Page width on bigger screens', 'width', [['standard', 'Standard'], ['wide', 'Wide']]) + '</div></section>' +
       notifyHTML() +
-      '<section class="iws"><h4>App</h4><div class="iws-card list">' + row('iw-set-how', 'How it works', 'Tour') + (hh.unavailable ? '' : row('iw-set-hh', hh.role === 'member' ? 'Shared budget' : 'Household', 'Share with your spouse')) + row('iw-set-refresh', 'Refresh the app', 'Newest version') + (acct.is_admin ? row('iw-set-admin', 'Admin: receipt photo access') : '') + '</div><p class="iws-meta">On the home screen app you can also pull down from the top to refresh.</p></section>' +
+      '<section class="iws"><h4>App</h4><div class="iws-card list">' + row('iw-set-how', 'How it works', 'Tour') + (hh.unavailable ? '' : row('iw-set-hh', hh.role === 'member' ? 'Shared budget' : 'Household', 'Share with your spouse')) + row('iw-set-refresh', 'Refresh the app', 'Newest version') + (acct.is_admin ? row('iw-set-admin', 'Admin: Claude access and suggestions') : '') + '</div><p class="iws-meta">On the home screen app you can also pull down from the top to refresh.</p></section>' +
       '<section class="iws"><h4>Account</h4><div class="iws-card"><div style="font-size:15px;word-break:break-all">' + esc(acct.email) + '</div><div class="iws-meta">' + usage + '</div><div class="iws-meta"><b>Billing:</b> there is nothing to pay. Itemwise has no subscription or charges.</div></div><div class="iws-card list" style="margin-top:8px">' + row('iw-set-out', 'Sign out', ' ', 'iws-out') + '</div></section>';
     const o = panel(h, 'Settings');
     o.querySelectorAll('[data-pref]').forEach(b => b.onclick = () => {
@@ -667,9 +667,18 @@ html.iwp-lock,html.iwp-lock body{overflow:hidden}
   }
   function makeSample() {
     const fn = async () => { throw codeErr('images_unavailable'); };
-    fn.limits = async () => ({ images: { mediaTypes: MEDIA, maxCount: 20 } });
+    /* Claude features are on only for accounts the admin approved (receipt reads, Ask, the budget builder share one allowance) */
+    let aiOn = null;
+    const aiKey = () => 'iw.ai.' + (session && session.user.id);
+    fn.limits = async () => {
+      if (aiOn === null) {
+        try { const p = await sb.from('profiles').select('ai_enabled').eq('id', session.user.id).maybeSingle(); if (p.error) throw p.error; aiOn = !!(p.data && p.data.ai_enabled); try { localStorage.setItem(aiKey(), aiOn ? '1' : '0'); } catch (e) {} }
+        catch (e) { try { aiOn = localStorage.getItem(aiKey()) === '1'; } catch (x) { aiOn = false; } }
+      }
+      return aiOn ? { images: { mediaTypes: MEDIA, maxCount: 20 }, text: true, enabled: true } : { images: null, text: false, enabled: false };
+    };
     fn.json = async (prompt, opts) => {
-      opts = opts || {}; const files = (opts.images || []).slice(0, 20); if (!files.length) throw codeErr('images_unavailable');
+      opts = opts || {}; const files = (opts.images || []).slice(0, 20);
       const images = [];
       for (const f of files) images.push({ media_type: 'image/jpeg', data: await shrink(f) });
       if (images.reduce((n, x) => n + x.data.length, 0) > 18e6) throw codeErr('too_big');
@@ -678,7 +687,7 @@ html.iwp-lock,html.iwp-lock body{overflow:hidden}
         r = await fetch(cfg.SUPABASE_URL + '/functions/v1/read-receipt', {
           method: 'POST', signal: opts.signal,
           headers: { 'content-type': 'application/json', apikey: cfg.SUPABASE_ANON_KEY, authorization: 'Bearer ' + (session && session.access_token) },
-          body: JSON.stringify({ prompt, images })
+          body: JSON.stringify(images.length ? { prompt, images } : { prompt, text: true })
         });
       } catch (e) { throw codeErr(e && e.name === 'AbortError' ? 'cancelled' : 'network'); }
       let body = {}; try { body = await r.json(); } catch (e) {}
@@ -688,6 +697,15 @@ html.iwp-lock,html.iwp-lock body{overflow:hidden}
     };
     return fn;
   }
+
+  /* feedback from the Suggest-a-feature card and the 👍/👎 buttons */
+  window.iwSendFeedback = async items => {
+    if (!session || !session.access_token || !sb) throw codeErr('unavailable');
+    const rows = (items || []).filter(x => x && x.id && ['idea', 'bug', 'rating'].includes(x.kind)).map(x => ({ item_id: String(x.id).slice(0, 60), kind: x.kind, body: x.text ? String(x.text).slice(0, 1000) : null, what: x.what ? String(x.what).slice(0, 80) : null, up: typeof x.up === 'boolean' ? x.up : null }));
+    if (!rows.length) return;
+    const r = await sb.from('feedback').upsert(rows, { onConflict: 'user_id,item_id', ignoreDuplicates: true });
+    if (r.error) throw codeErr('unavailable');
+  };
 
   const NS = { user: { id: async () => dataUid || (session && session.user.id) }, db: null, sample: null };
   window.claude = { use: async name => { await ready; if (name === 'db') return NS.db || (NS.db = makeDb()); if (name === 'sample') return NS.sample || (NS.sample = makeSample()); return NS[name] || null; } };

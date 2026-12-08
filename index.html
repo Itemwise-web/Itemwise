@@ -458,6 +458,35 @@ button.crow:hover,button.crow.sel{background:var(--accent-soft)}
 .thumb .x{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:22px;padding:0;cursor:pointer}
 .linkbtn{color:var(--accent);text-decoration:underline;cursor:pointer}
 @media (max-width:760px){.tabs a{padding-left:8px;padding-right:8px}}
+
+.plrow{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.plrh{display:flex;align-items:center;gap:6px;margin-bottom:6px}.plrh b{margin-right:auto}
+.plnote{display:block;margin:12px 0 4px;font-size:14px}.plnote textarea{width:100%;box-sizing:border-box;margin-top:4px;min-height:56px}
+.plplan{margin-bottom:12px}
+.plgr,.plch{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.plgr:last-child,.plch:last-child{border-bottom:0}
+.plgr>span,.plch>span:first-child{display:flex;flex-direction:column}.plgr .r{text-align:right;align-items:flex-end}
+.plch .mono{white-space:nowrap}.plch .good{color:var(--ok)}.plplan .bad,.plgr .bad{color:var(--bad)}
+.iws-lbl{font-size:13px;color:var(--muted);margin:10px 0 6px}
+.plai{margin:4px 0 12px;background:var(--accent-soft);border-color:transparent}
+.plstep{display:flex;gap:12px;margin:0 0 16px}.plnum{flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-weight:600}
+.plbody{flex:1;min-width:0}.plbody>b{display:block;margin:3px 0 8px}
+.plmoney{display:flex;align-items:center;gap:6px;font-size:20px;font-weight:600}.plmoney input{font-size:20px;max-width:160px}
+.pltot{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}.pltot b{display:block;color:var(--ink);font-size:16px}
+.plch.same b{font-weight:500}
+.airules{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}
+.airchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.airchip{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);border-radius:999px;padding:4px 6px 4px 10px;font-size:13px}
+.airchip button{border:0;background:none;color:var(--muted);font-size:16px;cursor:pointer;padding:0 4px}
+.airadd{display:flex;gap:6px;margin-top:6px}.airadd select,.airadd input{flex:1;min-width:0}
+details.askrules{margin:10px 0}details.askrules>summary{cursor:pointer;color:var(--accent);font-size:14px}
+.rate{display:inline-flex;align-items:center;gap:4px;margin-left:auto}.ratebtn{border:1px solid var(--line);background:var(--surface);border-radius:999px;width:34px;height:30px;cursor:pointer;font-size:15px}
+.hometip{border-left:4px solid var(--accent)}
+.askrow{display:flex;gap:8px}.askrow input{flex:1;min-width:0}
+.askans{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.fbcard textarea{width:100%;box-sizing:border-box;margin-top:8px}
+.fbrow{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.fbrow:last-child{border-bottom:0}.fbrow .meta{flex:none}
+.plrec{background:var(--accent-soft);border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 6px}.plrec:empty{display:none}
+.plrecbox{background:var(--accent-soft);border-radius:12px;padding:12px;margin:0 0 12px}.plbig{font-size:24px;font-weight:700;margin-top:2px}.plsrc{display:flex;flex-direction:column;gap:3px;margin-top:8px;font-size:13px;color:var(--muted)}.plsrc span{display:flex;justify-content:space-between}.plsrc b{color:var(--ink)}.plrecbox .plch{border-color:rgba(0,0,0,.08)}.plch .r{display:flex;flex-direction:column;align-items:flex-end}
 </style>
 
 <div class="wrap">
@@ -861,11 +890,11 @@ function demoState(){
   const pm=ymAdd(todayKey,-1),cm=todayKey,dn=today.getDate();
   const C={give:pick('Giving','Tithe'),save:pick('Savings'),rent:pick('Mortgage/Rent','Rent'),elec:pick('Electricity'),ngas:pick('Natural Gas','Utilities'),water:pick('Water & Sewer','Water'),trash:pick('Trash'),net:pick('Internet','Cox'),cell:pick('Cell Phone','Phone Bill'),subs:pick('Personal Subscriptions','Subscriptions','Netflix'),groc:pick('Grocery'),rest:pick('Restaurants'),fuel:pick('Fuel','Fuel'),carm:pick('Car Maintenance'),carp:pick('Car Payment'),ins:pick('Insurance'),med:pick('Medicine','Medicine/Vitamins'),doc:pick('Doctor Visits'),fun:pick('Fun'),cloth:pick('Clothing'),care:pick('Personal Care','Haircut'),hh:pick('Household Supplies','Household Supplies'),home:pick('Home Maintenance','Home')};
   const B={};[[C.give,30000],[C.save,50000],[C.rent,145000],[C.elec,14000],[C.ngas,6000],[C.water,5500],[C.trash,2500],[C.net,7000],[C.cell,9000],[C.subs,3000],[C.groc,65000],[C.rest,22000],[C.fuel,18000],[C.carm,6000],[C.carp,38500],[C.ins,16000],[C.med,3000],[C.doc,5000],[C.fun,15000],[C.cloth,8000],[C.care,4500],[C.hh,7000],[C.home,5000]].forEach(([c,v])=>{B[c]=(B[c]||0)+v});
-  let id=5000;const txs=[],inc=[{name:'Paycheck 1',cents:210000},{name:'Paycheck 2',cents:210000}];
+  let id=5000;const txs=[],inc=[{name:'Paycheck 1',cents:250000},{name:'Paycheck 2',cents:250000}];
   const day=(m,d)=>m+'-'+String(Math.min(d,daysIn(m))).padStart(2,'0');
   const ok=(m,d)=>m!==cm||d<=dn;
   const add=(m,d,desc,cents,cat,extra)=>{if(!ok(m,d))return null;const t=Object.assign({id:++id,date:day(m,d),desc,cents,manual:true,status:'done',allocations:[{cat,cents}],src:'bank',acct:'demo-chk'},extra||{});txs.push(t);return t};
-  const pay=(m,d,k,plans)=>{if(!ok(m,d))return;const t={id:++id,date:day(m,d),desc:'ACME CORP PAYROLL DIRECT DEP',cents:-210000,manual:false,status:'credit',allocations:[],src:'bank',acct:'demo-chk'};txs.push(t);(plans[m].income[k].rec=plans[m].income[k].rec||[]).push({id:++id,date:t.date,cents:210000,tx:t.id})};
+  const pay=(m,d,k,plans)=>{if(!ok(m,d))return;const t={id:++id,date:day(m,d),desc:'ACME CORP PAYROLL DIRECT DEP',cents:-250000,manual:false,status:'credit',allocations:[],src:'bank',acct:'demo-chk'};txs.push(t);(plans[m].income[k].rec=plans[m].income[k].rec||[]).push({id:++id,date:t.date,cents:250000,tx:t.id})};
   const plans={};[pm,cm].forEach(m=>{plans[m]={budgets:{...B},income:inc.map(i=>({...i}))}});
   [pm,cm].forEach(m=>{
     const cur=m===cm;
@@ -1083,6 +1112,8 @@ const tmo=t=>t.mo||t.date.slice(0,7);
 const tday=t=>{const m=tmo(t);return m===t.date.slice(0,7)?+t.date.slice(8,10):daysIn(m)};
 const windowOpen=m=>m===todayKey&&today.getDate()<=SETTLE;
 const tallyReady=m=>m<todayKey&&!(m===ymAdd(todayKey,-1)&&today.getDate()<=SETTLE);
+const TALLY_DAYS=2; /* the Tally can be watched for this many days after last month's charges close */
+const tallyOpen=m=>(S.demo||tourDemo)?tallyReady(m):(m===ymAdd(todayKey,-1)&&today.getDate()>SETTLE&&today.getDate()<=SETTLE+TALLY_DAYS);
 const canMove=t=>t.cents>0&&t.status!=='transfer'&&t.status!=='credit'&&!t.mo&&windowOpen(t.date.slice(0,7))&&+t.date.slice(8,10)<=SETTLE;
 const ymAdd=(m,n)=>{const [y,mo]=m.split('-').map(Number);return new Date(Date.UTC(y,mo-1+n,1)).toISOString().slice(0,7)};
 function monthsFrom(a,b){const out=[];let m=a;while(m<=b&&out.length<240){out.push(m);m=ymAdd(m,1)}return out}
@@ -1547,7 +1578,7 @@ function renderTabs(){
 function render(){
   _actM=null;_actS=null;ensureMonth();renderNotice();renderMonthbar();renderTally();renderStrip();renderTabs();
   const fn={overview:viewOverview,accounts:viewAccounts,review:viewReview,budgets:viewBudgets,activity:viewActivity,import:viewImport,rules:viewRules,data:viewData,scan:viewScan,more:viewMore}[view]||viewReview;
-  panelExtra=null;if(view!=='budgets'){yearOpen=false;goalPanel=null}
+  panelExtra=null;if(view!=='budgets'){yearOpen=false;goalPanel=null}if(view!=='data'&&pl){if(pl.ctl)pl.ctl.abort();pl=null}
   notifySoon();
   $('#view').innerHTML=moreBackHTML()+fn();{const mb=$('#monthbar');if(mb)mb.style.display=(view==='more'||view==='scan')?'none':''}
   renderPanel();
@@ -1976,7 +2007,7 @@ const boxEd=g=>{const gi2=gnames.indexOf(g);return `<div class="rowed"><div clas
    <section class="card" id="wmw">${composeHTML(st)}</section></div>
    <div class="legend" style="margin:0 0 10px"><span>${sw('var(--ok)')}Within plan</span><span>${sw('var(--bad)')}Over</span><span>${sw('repeating-linear-gradient(135deg,var(--neutral) 0 3px,transparent 3px 6px)')}Waiting for review</span>${isCur?`<span>${sw('var(--ink)','width:2px;height:12px;opacity:.55;border-radius:1px')}Even pace for today</span>`:''}</div>`:hold;
   const arrTop=arrange?`<div class="actions" style="margin:0 0 12px"><button class="btn primary" type="button" data-act="arrange" style="font-weight:700">Done customizing</button><span class="meta">Tap the ✎ next to any box or category to rename, move or delete it.</span></div>${arrangeExtras()}`:'';
-  const arrBar=`<div class="actions" style="margin:0 0 10px">${stats(curMonth).n?`<button class="btn small" type="button" data-act="wrapopen" data-m="${curMonth}">✨ ${monthShort(curMonth)} Tally</button>`:''}${arrange&&!S.txs.length?'<button class="btn small" type="button" data-act="starterreset">Use the newest starter categories</button>':''}</div>`;
+  const arrBar=`<div class="actions" style="margin:0 0 10px">${stats(curMonth).n&&tallyOpen(curMonth)?`<button class="btn small" type="button" data-act="wrapopen" data-m="${curMonth}">✨ ${monthShort(curMonth)} Tally</button>`:''}${arrange&&!S.txs.length?'<button class="btn small" type="button" data-act="starterreset">Use the newest starter categories</button>':''}</div>`;
   return `${arrTop}${setupCard}${planCard}${namedGoalsCard()}${goalsCard()}${spendBlock}${arrBar}${STARTER&&!arrange?`<div class="actions" style="margin:0 0 8px"><button class="btn small ghost" type="button" data-act="gall" data-v="1">Open all</button><button class="btn small ghost" type="button" data-act="gall" data-v="0">Close all</button></div>`:''}${groupCards}
 
    <section class="card"><h3>Check against your bank</h3>
@@ -2203,7 +2234,459 @@ function analysisHTML(){
   ${top.length?`<section class="card" style="margin-bottom:16px"><h3>Biggest stores</h3><p class="meta" style="margin:4px 0 6px">${esc(span)}.</p>${top.map(x=>`<div class="incrow"><span>${esc(x.n)} <span class="meta">${x.c} charge${x.c===1?'':'s'}</span></span><span class="mono">${fmt(x.v)}</span></div>`).join('')}</section>`:''}
   ${upHTML}${tr}<p class="meta" style="margin:-6px 0 16px">Starts ${esc(monthLabel(ds))}, the first month of your budget${S.bankFrom?' and bank sync':''}.</p>`;
 }
-function viewData(){return analysisHTML()}
+
+/* ---------- Goal planner: Claude reads a summary of your budget and suggests plans you can pick ---------- */
+const PREVIEW=true; /* suggestions, rules, Ask, feedback and the planners: on everywhere */
+const PLANNER=PREVIEW; /* Plans are plain math; Claude is optional. */
+let plAI=null,pl=null;
+(async function initPlanner(){try{if(!PLANNER||!(window.claude&&window.claude.use))return;const fn=await window.claude.use('sample');if(!fn)return;let lim=null;try{lim=fn.limits?await fn.limits():null}catch(e){}if(lim&&lim.enabled===false)return;plAI=fn;render()}catch(e){}})();
+const PL_IDEAS=[['Rainy-day fund','save'],['House down payment','save'],['Pay off a loan','debt'],['New car','save'],['Trip','save'],['Retirement boost','save']];
+const plDebtCat=()=>S.cats.find(c=>!catHidden(c,todayKey)&&/loan|debt|car pay|student|credit card/i.test(c))||'';
+const plSaveCat=()=>S.cats.find(c=>!catHidden(c,todayKey)&&isSav(groupOf(c)))||'';
+function plMonths(){const ds=dataStart();return months().filter(m=>m>=ds&&m<todayKey&&stats(m).n).slice(-6)}
+function plAvgSpend(){const ms=plMonths();if(!ms.length)return 0;return Math.round(sum(ms.map(m=>sum(S.cats.filter(c=>!isSav(groupOf(c))).map(c=>catSpentIn(c,m)))))/ms.length)}
+function plOpen(){
+  const gs=[];
+  Object.keys(S.track||{}).forEach(c=>{const gi=goalInfo(c,todayKey);if(gi&&gi.left>0&&!catHidden(c,todayKey))gs.push({name:isSav(groupOf(c))&&c==='Savings'?'Savings goal':c+' goal',amt:Math.round(gi.target/100),saved:Math.round(gi.saved/100),yrs:Math.max(1,Math.min(10,Math.ceil((gi.monthsLeft||12)/12))),kind:'save',cat:c,tcat:c})});
+  (S.goals||[]).forEach(g=>{const c=goalCalc(g);if(c.left>0)gs.push({name:g.name,amt:Math.round(g.target/100),saved:Math.round(c.saved/100),yrs:Math.max(1,Math.min(10,Math.round(c.monthsLeft/12)||1)),kind:'save',gid:g.id,cat:g.cat||plSaveCat()})});
+  accts().filter(a=>a.kind==='loan'&&a.cents>0).forEach(a=>gs.push({name:'Pay off '+a.name.replace(/\s*·+\d+$/,''),amt:Math.round(a.cents/100),saved:0,yrs:3,kind:'debt',cat:plDebtCat()}));
+  pl={mode:'quick',goals:gs.length?gs:[{name:'',amt:'',saved:0,yrs:2,kind:'save',cat:plSaveCat()}],note:'',start:'next',busy:false,res:null,err:'',ctl:null};render();
+}
+function plSync(){
+  if(!pl)return;
+  pl.goals.forEach((g,i)=>{const v=id=>{const e=$('#pl-'+id+'-'+i);return e?e.value:null};
+    const n=v('n'),a=v('a'),y=v('y'),k=v('k'),c=v('c');if(n!==null)g.name=n;if(a!==null)g.amt=a;if(y!==null)g.yrs=+y||1;if(k!==null)g.kind=k;if(c!==null)g.cat=c});
+  const nt=$('#pl-note');if(nt)pl.note=nt.value;
+}
+const plGoalCat=g=>g.cat&&S.cats.includes(g.cat)?g.cat:(g.kind==='debt'?plDebtCat():plSaveCat());
+function plGoalsClean(){return pl.goals.map(g=>({...g,name:String(g.name||'').trim().slice(0,50),cents:Math.round((parseFloat(String(g.amt).replace(/[$,]/g,''))||0)*100)})).filter(g=>g.name&&g.cents>0)}
+function plSummary(goals){
+  const ms=plMonths(),plan=planFor(todayKey).budgets,inc=sum((planFor(todayKey).income||[]).map(i=>i.cents||0)),T=acctTotals();
+  const cats=S.cats.filter(c=>!catHidden(c,todayKey)).map(c=>{const sp=ms.map(m=>catSpentIn(c,m)),avg=ms.length?Math.round(sum(sp)/ms.length):0,b=plan[c]||0;
+    return {category:c,group:groupOf(c),kind:isSav(groupOf(c))?'savings':(isNoPace(groupOf(c))?'fixed bill':'flexible'),planned:b/100,avg_spent:avg/100,lowest_month:ms.length?Math.min(...sp)/100:0,months_over_plan:sp.filter(x=>b&&x>b+OVER_SLACK).length,last_month_spent:ms.length?sp[sp.length-1]/100:0,so_far_this_month:catSpentIn(c,todayKey)/100}}).filter(x=>x.planned||x.avg_spent||x.so_far_this_month);
+  return {today:todayISO,months_of_history:ms.map(monthLabel),monthly_income_planned:inc/100,monthly_spending_planned:plannedSpend(todayKey)/100,monthly_savings_planned:sum(S.cats.filter(c=>!catHidden(c,todayKey)&&isSav(groupOf(c))).map(c=>plan[c]||0))/100,monthly_spending_average:plAvgSpend()/100,
+    accounts:{cash:T.cash/100,investments:T.inv/100,debt_owed:T.debt/100,debts:accts().filter(a=>acctClass(a)==='debt'&&a.cents>0).map(a=>({name:a.name.replace(/\s*·+\d+$/,''),kind:a.kind,owed:a.cents/100}))},
+    rules:{never_cut:[...keepCats()],notes:ruleNotes()},categories:cats,goals:goals.map((g,i)=>({i,name:g.name,type:g.kind==='debt'?'pay off debt':'save',amount_needed:g.cents/100,already_saved:g.saved||0,want_within_years:g.yrs})),notes_from_person:String(pl&&pl.note||'').slice(0,400)};
+}
+function plPrompt(sum0){
+  return `You are the planning helper in Itemwise, a household budgeting app. Below is a summary of one household's budget as JSON. Amounts are US dollars per month unless named otherwise. Goals are listed most important first.
+
+${JSON.stringify(sum0)}
+
+Suggest exactly three different plans the person could choose from, for example one steady, one faster with bigger trims, and one that puts the most important goal first. Every plan must be realistic for this household.
+
+Rules:
+- Change only "flexible" categories. Never change "fixed bill" categories. Do not cut a category below 75% of its lowest month unless the person's notes ask for it.
+- Each plan gives a monthly amount for every goal (0 is allowed while another goal comes first). Money now planned for savings categories (monthly_savings_planned) is replaced by the goal amounts, so it can go to the goals.
+- Planned spending after your changes plus all goal amounts must not be more than monthly_income_planned. If the goals cannot all be reached in time, say which ones finish late instead of making the numbers impossible.
+- Never lower a category listed in rules.never_cut, and follow rules.notes.
+- Keep reasons short and specific to this household's numbers, like "over plan 3 of the last 4 months".
+- This is budgeting math, not investment advice. Never name investments or products.
+
+Reply with ONLY one JSON object, no other text:
+{"plans":[{"name":"short name","summary":"one or two plain sentences","changes":[{"category":"exact category name","amount":number,"why":"short reason"}],"goals":[{"i":goal index,"monthly":number}],"watch_out":"one short sentence on the main risk, or empty"}]}`;
+}
+function plNormalize(r,goals){
+  const vis=new Set(S.cats.filter(c=>!catHidden(c,todayKey)&&!isSav(groupOf(c))&&!isNoPace(groupOf(c)))),cur=planFor(todayKey).budgets;
+  return ((r&&Array.isArray(r.plans))?r.plans:[]).slice(0,3).map(p=>{
+    const ch=[],kc=keepCats();((p&&p.changes)||[]).forEach(x=>{const c=x&&x.category,v=Math.round(Number(x&&x.amount)*100);if(vis.has(c)&&!(kc.has(c)&&v<(cur[c]||0))&&Number.isFinite(v)&&v>=0&&v!==(cur[c]||0)&&!ch.some(y=>y.cat===c))ch.push({cat:c,cents:v,from:cur[c]||0,why:String(x.why||'').slice(0,120)})});
+    const gm=goals.map((g,i)=>{const f=((p&&p.goals)||[]).find(x=>+x.i===i);const v=f?Math.round(Number(f.monthly)*100):0;return Number.isFinite(v)&&v>0?v:0});
+    const tgt=new Set(goals.filter((g,i)=>gm[i]&&g.kind!=='debt').map(plGoalCat)),keepSav=sum(S.cats.filter(c=>!catHidden(c,todayKey)&&isSav(groupOf(c))&&!tgt.has(c)).map(c=>cur[c]||0));
+    const spend=plannedSpend(todayKey)+sum(ch.map(x=>x.cents-x.from))+keepSav,goalsT=sum(gm),inc=sum((planFor(todayKey).income||[]).map(i=>i.cents||0));
+    return {name:String(p&&p.name||'Plan').slice(0,30),summary:String(p&&p.summary||'').slice(0,300),watch:String(p&&p.watch_out||'').slice(0,200),ch,gm,fin:plFinish(goals,gm,false),left:inc-spend-goalsT,goalsT,src:'claude'};
+  }).filter(p=>p.gm.some(x=>x>0)||p.ch.length);
+}
+
+/* Plans from plain math: instant, free, and nothing leaves the device. Claude is only asked if you tap Fine-tune. */
+const r5=c=>Math.floor(c/500)*500,r5up=c=>Math.ceil(c/500)*500;
+const plYear=()=>{const y=+todayKey.slice(0,4);return +todayKey.slice(5,7)>=10?y+1:y};
+function plStartM(){if(!pl||pl.start==='this')return todayKey;if(pl.start==='year'){const a=plYear()+'-01',n=ymAdd(todayKey,1);return a>n?a:n}return ymAdd(todayKey,1)}
+const plEndM=()=>pl&&pl.start==='year'?plYear()+'-12':null;
+function plFinish(goals,gm,seq){
+  const s0=plStartM(),off=monthsFrom(todayKey,s0).length-1,lefts=goals.map(g=>Math.max(0,g.cents-(g.saved||0)*100));
+  if(!seq)return goals.map((g,i)=>{const n=gm[i]?Math.max(1,Math.ceil(lefts[i]/gm[i])):null;return {n,when:n?ymAdd(todayKey,n+off-1):null,late:n?n-g.yrs*12:null}});
+  const pool=sum(gm);let t=0;
+  return goals.map((g,i)=>{if(!pool)return {n:null,when:null,late:null};t+=Math.ceil(lefts[i]/pool);return {n:t,when:ymAdd(todayKey,t+off-1),late:t-g.yrs*12,after:i?goals[i-1].name:''}});
+}
+function plLocal(goals){
+  const ms=plMonths(),cur=planFor(todayKey).budgets,inc=sum((planFor(todayKey).income||[]).map(i=>i.cents||0));
+  const tgt=new Set(goals.filter(g=>g.kind!=='debt').map(plGoalCat));
+  const keepSav=sum(S.cats.filter(c=>!catHidden(c,todayKey)&&isSav(groupOf(c))&&!tgt.has(c)).map(c=>cur[c]||0));
+  const free0=inc-plannedSpend(todayKey)-keepSav;
+  const kc=keepCats(),flex=S.cats.filter(c=>!catHidden(c,todayKey)&&!isSav(groupOf(c))&&!isNoPace(groupOf(c))&&!kc.has(c)&&(cur[c]||0)>=2000);
+  const info=c=>{const sp=ms.map(m=>catSpentIn(c,m));return {b:cur[c]||0,avg:sp.length?Math.round(sum(sp)/sp.length):0,low:sp.length?Math.min(...sp):0,n:sp.length}};
+  /* easy: categories that usually come in under plan, set a little above what you really spend */
+  const easy=[];flex.forEach(c=>{const x=info(c);if(!x.n)return;const nv=r5up(Math.max(x.avg*1.05,x.b*0.6));if(x.avg<x.b&&x.b-nv>=1000)easy.push({cat:c,cents:nv,from:x.b,why:`You have spent about ${fmt(x.avg)} a month, under the ${fmt(x.b)} plan.`})});
+  /* bigger: also trim the rest toward your leanest month, 15% at most */
+  const big=easy.slice();flex.forEach(c=>{if(big.some(y=>y.cat===c))return;const x=info(c);if(!x.n)return;const nv=r5up(Math.max(x.b*0.85,x.low));if(x.b-nv>=1000)big.push({cat:c,cents:nv,from:x.b,why:`A 15% trim. Your leanest month was ${fmt(x.low)}.`})});
+  const saved=ch=>sum(ch.map(x=>x.from-x.cents));
+  const lefts=goals.map(g=>Math.max(0,g.cents-(g.saved||0)*100)),need=goals.map((g,i)=>lefts[i]?r5up(lefts[i]/(g.yrs*12)):0),needT=sum(need);
+  const share=(P)=>{if(P<=0)return goals.map(()=>0);if(P>=needT)return need.slice();return need.map(n=>r5(P*n/needT))};
+  const mk=(name,summary,watch,ch,gm,seq)=>{const goalsT=sum(gm);return {name,summary,watch,ch,gm,fin:plFinish(goals,gm,seq),left:free0+saved(ch)-goalsT,goalsT,src:'math'}};
+  const out=[];
+  /* Steady: hit each deadline with as few changes as possible */
+  {let ch=[],P=free0;if(P<needT){ch=easy;P=free0+saved(easy)}
+   const gm=share(P),short=P<needT;
+   out.push(mk('Steady',short?'Your money does not stretch to every deadline, so each goal gets a fair share of what is free and finishes a bit later. Only categories that already come in under plan are trimmed.':`Covers every deadline with ${ch.length?'small trims to categories that already come in under plan':'money you have not assigned yet, so nothing else changes'}.`,'',ch,gm,false))}
+  /* Faster: bigger trims, every spare dollar goes to the goals */
+  {const P=r5(free0+saved(big));
+   if(P>0){const base=share(P);let extra=P-sum(base);const gm=base.slice();for(let i=0;i<gm.length&&extra>0;i++){if(!lefts[i])continue;gm[i]+=extra;extra=0}
+     out.push(mk('Faster','Trims flexible categories toward your leanest months and puts every spare dollar toward your goals, so they finish sooner.','Bigger trims are harder to keep. Check how it is going after a month.',big,gm,false))}}
+  /* First goal first, or with one goal an easy pace */
+  if(goals.length>1){const P=r5(free0+saved(easy));if(P>0){const gm=goals.map((g,i)=>i===0?P:0);
+     out.push(mk(`${goals[0].name} first`,`Everything goes to ${goals[0].name} until it is done, then the same amount rolls to the next goal.`,'',easy,gm,true))}}
+  else{const P=r5(free0);if(P>0&&big.length)out.push(mk('No changes','Uses only money you have not assigned yet. Your categories stay exactly as they are.','',[],[P],false))}
+  return {plans:out.filter(p=>p.goalsT>0),free0,needT};
+}
+function plBuild(){
+  plSync();const goals=plGoalsClean();
+  if(!goals.length){pl.err='Add at least one goal with a name and an amount.';render();return}
+  pl.err='';pl.goalsUsed=goals;
+  const r=plLocal(goals);
+  if(!r.plans.length){pl.err=`Your income is already fully planned (${fmt(Math.max(0,-r.free0))} over), and no category has room to trim. Free up money in Budgets first, then plan again.`;render();return}
+  pl.res=r.plans;pl.quick=r.plans;pl.aiErr='';render();
+}
+async function plRun(){
+  const nt=$('#pl-note');if(nt)pl.note=nt.value;const goals=pl.goalsUsed;
+  if(!plAI||!goals||!goals.length)return;
+  pl.aiErr='';pl.busy=true;if(pl.ctl)pl.ctl.abort();const ctl=pl.ctl=new AbortController();render();
+  try{
+    const r=await plAI.json(plPrompt(plSummary(goals)),{signal:ctl.signal});
+    if(!pl||pl.ctl!==ctl)return;
+    const ps=plNormalize(r,goals);
+    if(!ps.length)throw {code:'empty'};
+    pl.res=ps;
+  }catch(e){if(!pl||pl.ctl!==ctl)return;pl.aiErr=e&&e.code==='cancelled'?'':e&&e.code==='not_granted'?'Itemwise needs your OK to use Claude for this. Try again and allow it when asked.':e&&e.code==='rate_limited'?'Too many requests just now. Wait a minute and try again.':'Claude could not build plans this time. Try again.'}
+  if(pl&&pl.ctl===ctl){pl.busy=false;pl.ctl=null;render()}
+}
+function plApply(k){
+  const p=pl&&pl.res&&pl.res[k],goals=pl.goalsUsed;if(!p)return;
+  const snap=snapshot(),m0=plStartM();
+  const targets=[m0,...Object.keys(S.plans||{}).filter(m=>m>m0)];
+  const sv={};goals.forEach((g,i)=>{if(!p.gm[i])return;const c=plGoalCat(g);if(c)sv[c]=(sv[c]||0)+p.gm[i]});
+  targets.forEach(m=>{const own=ownPlan(m);p.ch.forEach(x=>{own.budgets[x.cat]=x.cents});Object.keys(sv).forEach(c=>{own.budgets[c]=(goals.some(g=>g.kind==='debt'&&g.cat===c)?(planFor(todayKey).budgets[c]||0):0)+sv[c]})});
+  S.goals=S.goals||[];
+  goals.forEach((g,i)=>{if(g.kind!=='save')return;if(g.tcat&&S.track&&S.track[g.tcat]&&S.track[g.tcat].goal){const tg=S.track[g.tcat].goal;tg.by=ymAdd(todayKey,g.yrs*12);tg.target=g.cents;return}const by=ymAdd(todayKey,g.yrs*12)+'-01',ex=g.gid?S.goals.find(x=>x.id===g.gid):S.goals.find(x=>x.name.toLowerCase()===g.name.toLowerCase());
+    if(ex){ex.by=by}else S.goals.push({id:++S.seq,name:g.name,target:g.cents,by,base:(g.saved||0)*100,cat:g.cat||plSaveCat(),from:m0+'-01',adds:[]})});
+  S.chosenPlan={name:p.name,from:m0,on:todayISO};
+  pl=null;curMonth=m0;commit();location.hash='#budgets';
+  toast(`${p.name} plan set from ${monthLabel(m0)}. Change any amount in Budgets.`,snap);
+}
+
+/* ---------- Budget builder with Claude: pick when, what you can save, and the goal; Claude fills in every category ---------- */
+function plAIOpen(){
+  if(!pl)plOpen();
+  plSync();
+  const cur=planFor(todayKey).budgets,sv=sum(S.cats.filter(c=>!catHidden(c,todayKey)&&isSav(groupOf(c))).map(c=>cur[c]||0));
+  pl.mode='ai';pl.res=null;pl.ai=null;pl.aiErr='';
+  if(pl.save===undefined)pl.save=Math.round(sv/100)||'';
+  if(+todayKey.slice(5,7)>=10)pl.start='year';
+  render();
+}
+function plNeed(goals){return sum(goals.map(g=>{const left=Math.max(0,g.cents-(g.saved||0)*100);return left?r5up(left/(g.yrs*12)):0}))}
+/* live hint under the questions: what the goal needs versus what you can put toward saving */
+function plRecHTML(){
+  if(!pl)return '';
+  const goals=plGoalsClean(),ded=Math.round((parseFloat(String(pl.save).replace(/[$,]/g,''))||0)*100);
+  if(!goals.length)return '';
+  const need=plNeed(goals),g0=goals[0];
+  if(!need)return `<b>${esc(g0.name)}</b> is already covered.`;
+  if(!ded)return `To reach ${goals.length>1?'your goals':esc(g0.name)} on time you would need about <b>${fmt(need)} a month</b>.`;
+  if(ded>=need)return `You need about <b>${fmt(need)} a month</b> to reach ${goals.length>1?'your goals':esc(g0.name)} on time. Your ${fmt(ded)} covers it, so Claude can keep the rest of your budget mostly as it is.`;
+  return `You need about <b>${fmt(need)} a month</b> to reach ${goals.length>1?'your goals':esc(g0.name)} on time, ${fmt(need-ded)} more than you can put toward saving now. Claude will suggest what to cut to close the gap, or a later finish date if cutting that much is not realistic.`;
+}
+function plRecUpdate(){const e=$('#pl-rec');if(e)e.innerHTML=plRecHTML()}
+function plAISync(){const e=$('#pl-save');if(e)pl.save=e.value;const nt=$('#pl-note');if(nt)pl.note=nt.value}
+function plAIPrompt(sum0,saveC,goals){
+  const s0=plStartM(),e0=plEndM();
+  return `You are the budget builder in Itemwise, a household budgeting app. Build one complete monthly budget for this household${e0?` for ${monthLabel(s0)} through ${monthLabel(e0)}`:` starting ${monthLabel(s0)}`}. Below is a summary of their budget as JSON. Amounts are US dollars per month unless named otherwise. Goals are listed most important first.
+
+${JSON.stringify(Object.assign(sum0,{plan_starts:s0,plan_ends:e0,can_put_toward_saving:saveC/100,needed_each_month_to_finish_on_time:plNeed(goals)/100}))}
+
+Rules:
+- Give an amount for EVERY category in "categories", even if it stays the same.
+- Keep every "fixed bill" category at its planned amount unless the person's notes say it changes.
+- First decide how much to save each month (recommended_monthly_saving). can_put_toward_saving is what the person can set aside without changing anything else. needed_each_month_to_finish_on_time is what the goals need.
+  - If they can put aside enough, recommend what the goals need (a little more is fine) and change as little else as possible.
+  - If not, recommend closing the gap by cutting flexible categories. List each cut in "cuts". If cutting that much is not realistic, recommend the most that is realistic and say in "summary" when the goal will finish.
+- Split recommended_monthly_saving across the goals in "goals" (goal amounts), and set savings categories to 0 unless a savings category has nothing to do with the goals.
+- Base flexible categories on what they really spend (avg_spent, lowest_month), not only on the old plan. Do not go below 75% of a category's lowest month unless the notes ask for it.
+- Total spending plus all goal amounts must equal monthly_income_planned, or come in up to $25 under it. If the savings wanted does not fit, save as much as fits and explain in "summary".
+- ${e0?'You may add up to 6 one-month adjustments for months that usually run different (holidays, yearly bills, trips). Each adjustment changes one category in one month and should be balanced by another change in that same month.':'Do not add month adjustments.'}
+- Never lower a category listed in rules.never_cut, and follow rules.notes.
+- Keep reasons short and specific to their numbers. Budgeting math only: never name investments or products.
+
+Reply with ONLY one JSON object, no other text:
+{"recommended_monthly_saving":number,"recommendation":"one plain sentence: how much to save and where the money comes from","cuts":[{"category":"exact name","amount":new monthly amount,"why":"short reason"}],"summary":"two or three plain sentences","budget":[{"category":"exact name","amount":number,"why":"short reason, or empty if unchanged"}],"goals":[{"i":goal index,"monthly":number}],"adjustments":[{"month":"YYYY-MM","category":"exact name","amount":number,"why":"short reason"}],"tips":["short tip","short tip"]}`;
+}
+async function plAIRun(){
+  plSync();plAISync();
+  const goals=plGoalsClean();
+  if(!goals.length){pl.aiErr='Add your goal: what it is for and the amount.';render();return}
+  const saveC=Math.round((parseFloat(String(pl.save).replace(/[$,]/g,''))||0)*100),inc=sum((planFor(todayKey).income||[]).map(i=>i.cents||0));
+  if(!(saveC>0)){pl.aiErr='Enter how much you can put toward saving each month. It can be a small amount.';render();return}
+  if(inc&&saveC>=inc){pl.aiErr=`That is more than your income of ${fmt(inc)} a month. Try a smaller amount.`;render();return}
+  if(!plAI)return;
+  pl.aiErr='';pl.busy=true;pl.goalsUsed=goals;pl.saveC=saveC;if(pl.ctl)pl.ctl.abort();const ctl=pl.ctl=new AbortController();render();
+  try{
+    const r=await plAI.json(plAIPrompt(plSummary(goals),saveC,goals),{signal:ctl.signal});
+    if(!pl||pl.ctl!==ctl)return;
+    const inc0=sum((planFor(todayKey).income||[]).map(i=>i.cents||0)),rec=Math.round(Number(r&&r.recommended_monthly_saving)*100);
+    const recC=Number.isFinite(rec)&&rec>0&&(!inc0||rec<inc0)?r5(rec):saveC;
+    const b=plAINormalize(r,goals,recC);if(!b)throw {code:'empty'};b.ded=saveC;b.rec=String(r&&r.recommendation||'').slice(0,240);
+    pl.ai=b;
+  }catch(e){if(!pl||pl.ctl!==ctl)return;pl.aiErr=e&&e.code==='cancelled'?'':e&&e.code==='not_granted'?'Itemwise needs your OK to use Claude for this. Try again and allow it when asked.':e&&e.code==='rate_limited'?'Too many requests just now. Wait a minute and try again.':'Claude could not build a budget this time. Try again.'}
+  if(pl&&pl.ctl===ctl){pl.busy=false;pl.ctl=null;render()}
+}
+function plAINormalize(r,goals,saveC){
+  if(!r||!Array.isArray(r.budget))return null;
+  const cur=planFor(todayKey).budgets,inc=sum((planFor(todayKey).income||[]).map(i=>i.cents||0));
+  const vis=S.cats.filter(c=>!catHidden(c,todayKey)),fixed=c=>isNoPace(groupOf(c))&&!isSav(groupOf(c));
+  const tgt=new Set(goals.filter(g=>g.kind!=='debt').map(plGoalCat)),dbt=new Set(goals.filter(g=>g.kind==='debt').map(plGoalCat));
+  const bud={},why={},seen=new Set();
+  vis.forEach(c=>{bud[c]=cur[c]||0});
+  [...(Array.isArray(r.cuts)?r.cuts:[]),...r.budget].forEach(x=>{const c=x&&x.category,v=Math.round(Number(x&&x.amount)*100);if(!vis.includes(c)||!Number.isFinite(v)||v<0||seen.has(c))return;seen.add(c);if(fixed(c)&&!dbt.has(c))return;if(keepCats().has(c)&&v<(cur[c]||0))return;bud[c]=v;if(x.why)why[c]=String(x.why).slice(0,120)});
+  /* goal money: what Claude split, scaled so it adds up to what you said you can save */
+  let gm=goals.map((g,i)=>{const f=(r.goals||[]).find(x=>+x.i===i);const v=f?Math.round(Number(f.monthly)*100):0;return Number.isFinite(v)&&v>0?v:0});
+  const gt=sum(gm);if(gt>0&&Math.abs(gt-saveC)>100)gm=gm.map(v=>Math.round(v*saveC/gt));if(!gt){const lefts=goals.map(g=>Math.max(1,g.cents-(g.saved||0)*100)),L=sum(lefts);gm=lefts.map(l=>Math.round(saveC*l/L))}
+  gm=gm.map(v=>r5(v));const fix=saveC-sum(gm);if(gm.length)gm[0]+=fix;
+  /* savings categories that hold goal money get exactly that; debt goals add to their payment category */
+  tgt.forEach(c=>{bud[c]=0});
+  goals.forEach((g,i)=>{const c=plGoalCat(g);if(!c)return;if(g.kind==='debt')bud[c]=(cur[c]||0)+gm[i];else bud[c]+=gm[i]});
+  const spend=sum(vis.filter(c=>!isSav(groupOf(c))).map(c=>bud[c])),savT=sum(vis.filter(c=>isSav(groupOf(c))).map(c=>bud[c]));
+  const s0=plStartM(),e0=plEndM(),range=e0?monthsFrom(s0,e0):[s0];
+  const adj=[];(e0&&Array.isArray(r.adjustments)?r.adjustments:[]).forEach(x=>{const c=x&&x.category,m=String(x&&x.month||''),v=Math.round(Number(x&&x.amount)*100);if(adj.length<6&&vis.includes(c)&&range.includes(m)&&Number.isFinite(v)&&v>=0&&v!==bud[c]&&!(fixed(c)&&!dbt.has(c)))adj.push({m,cat:c,cents:v,from:bud[c],why:String(x.why||'').slice(0,120)})});
+  return {summary:String(r.summary||'').slice(0,400),bud,why,gm,fin:plFinish(goals,gm,false),inc,spend,savT,left:inc-spend-savT,adj,tips:(Array.isArray(r.tips)?r.tips:[]).slice(0,3).map(t=>String(t).slice(0,160)),cur};
+}
+function plAIApply(){
+  const b=pl&&pl.ai,goals=pl.goalsUsed;if(!b)return;
+  const snap=snapshot(),s0=plStartM(),e0=plEndM();
+  const ms=e0?monthsFrom(s0,e0):[s0,...Object.keys(S.plans||{}).filter(m=>m>s0)];
+  ms.forEach(m=>{const own=ownPlan(m);Object.keys(b.bud).forEach(c=>{own.budgets[c]=b.bud[c]});b.adj.filter(x=>x.m===m).forEach(x=>{own.budgets[x.cat]=x.cents})});
+  S.goals=S.goals||[];
+  goals.forEach((g,i)=>{if(g.kind!=='save')return;if(g.tcat&&S.track&&S.track[g.tcat]&&S.track[g.tcat].goal){const tg=S.track[g.tcat].goal;tg.by=ymAdd(todayKey,g.yrs*12);tg.target=g.cents;return}
+    const by=ymAdd(todayKey,g.yrs*12)+'-01',ex=g.gid?S.goals.find(x=>x.id===g.gid):S.goals.find(x=>x.name.toLowerCase()===g.name.toLowerCase());
+    if(ex)ex.by=by;else S.goals.push({id:++S.seq,name:g.name,target:g.cents,by,base:(g.saved||0)*100,cat:plGoalCat(g),from:s0+'-01',adds:[]})});
+  const nm=e0?`${plYear()} budget`:'Claude budget';S.chosenPlan={name:nm,from:s0,on:todayISO};
+  pl=null;curMonth=s0;commit();location.hash='#budgets';
+  toast(`${nm} set${e0?` for ${monthLabel(s0)} to ${monthLabel(e0)}`:` from ${monthLabel(s0)}`}. Change any amount in Budgets.`,snap);
+}
+function plAIHTML(){
+  if(pl.busy)return `<div class="status warn" role="status"><span>Claude is building your budget around your goal. This can take up to a minute.</span><button class="btn small" type="button" data-act="plcancel">Stop</button></div>`;
+  const goals=pl.goalsUsed,s0=plStartM(),e0=plEndM();
+  if(pl.ai){
+    const b=pl.ai,vis=S.cats.filter(c=>!catHidden(c,todayKey));
+    const groups=[];vis.forEach(c=>{const g=groupOf(c);let x=groups.find(y=>y.g===g);if(!x)groups.push(x={g,cats:[]});x.cats.push(c)});
+    const row=c=>{const a=b.cur[c]||0,n=b.bud[c]||0,d=n-a;return `<div class="plch${d?'':' same'}"><span><b>${esc(c)}</b>${b.why[c]&&d?`<span class="meta">${esc(b.why[c])}</span>`:''}</span><span class="r"><b class="mono">${fmt(n)}</b>${d?`<span class="mono meta ${d<0?'good':''}">${d<0?'−':'+'}${fmt(Math.abs(d))}</span>`:''}</span></div>`};
+    const tbl=groups.map(x=>{const cs=pl.showAll?x.cats:x.cats.filter(c=>(b.bud[c]||0)!==(b.cur[c]||0));if(!cs.length)return '';return `<div class="iws-lbl">${esc(x.g)} · ${fmt(sum(x.cats.map(c=>b.bud[c]||0)))}</div>${cs.map(row).join('')}`}).join('');
+    const nCh=vis.filter(c=>(b.bud[c]||0)!==(b.cur[c]||0)).length;
+    return `<section class="card plplan"><h3 style="margin:0 0 4px">${e0?`Your ${monthLabel(s0)} – ${monthLabel(e0)} budget`:`Your budget from ${monthLabel(s0)}`}</h3><p style="margin:0 0 10px">${esc(b.summary)}</p>
+      ${(()=>{const cuts=Object.keys(b.bud).filter(c=>!isSav(groupOf(c))&&(b.bud[c]||0)<(b.cur[c]||0)).map(c=>({c,from:b.cur[c]||0,to:b.bud[c]||0})).sort((x,y)=>(y.from-y.to)-(x.from-x.to)),freed=sum(cuts.map(x=>x.from-x.to));
+        return `<div class="plrecbox"><div class="meta">Recommended</div><div class="plbig">Save ${fmt(b.savT)} a month</div>${b.rec?`<p style="margin:4px 0 0">${esc(b.rec)}</p>`:''}
+        ${(()=>{const extra=Math.max(0,b.savT-b.ded),fromCuts=Math.min(freed,extra),other=extra-fromCuts,parts=[`What you can put toward saving <b class="mono">${fmt(Math.min(b.ded,b.savT))}</b>`];if(fromCuts)parts.push(`Cuts below <b class="mono">${fmt(fromCuts)}</b>`);if(other)parts.push(`Money not assigned yet <b class="mono">${fmt(other)}</b>`);return `<div class="plsrc">${parts.map(x=>`<span>${x}</span>`).join('')}</div>`})()}
+        ${cuts.length?`<div class="iws-lbl" style="margin-top:10px">What to cut · ${fmt(freed)} a month</div>${cuts.map(x=>`<div class="plch"><span><b>${esc(x.c)}</b> ${fmt(x.from)} → ${fmt(x.to)}${b.why[x.c]?`<span class="meta">${esc(b.why[x.c])}</span>`:''}</span><span class="mono good">−${fmt(x.from-x.to)}</span></div>`).join('')}`:'<p class="meta" style="margin:6px 0 0">Nothing needs to be cut.</p>'}</div>`})()}
+      <div class="plg">${goals.map((g,i)=>{const f=b.fin[i];return `<div class="plgr"><span><b>${esc(g.name)}</b><span class="meta">${g.kind==='debt'?'Extra payment':'Save'} ${fmt(b.gm[i])} a month toward ${fmt(g.cents)}</span></span><span class="r">${f.when?`<b>${monthLabel(f.when)}</b><span class="meta ${f.late>0?'bad':''}">${f.late>0?`${f.late} month${f.late===1?'':'s'} later than you wanted`:'on time'}</span>`:'<span class="meta">Nothing for now</span>'}</span></div>`}).join('')}</div>
+      <div class="pltot"><span>Income <b class="mono">${fmt(b.inc)}</b></span><span>Spending <b class="mono">${fmt(b.spend)}</b></span><span>Saving <b class="mono">${fmt(b.savT)}</b></span><span>${b.left>=0?'Not assigned':'Over by'} <b class="mono ${b.left<0?'bad':''}">${fmt(Math.abs(b.left))}</b></span></div></section>
+      <section class="card plplan"><div class="card-top"><h3 style="margin:0">Every category</h3><button class="btn small ghost" type="button" data-act="plall">${pl.showAll?'Show only changes':'Show all'}</button></div><p class="meta" style="margin:4px 0 0">${nCh} of ${vis.length} categories change. Fixed bills stay as they are.</p>${tbl||'<p class="meta">No changes.</p>'}</section>
+      ${b.adj.length?`<section class="card plplan"><h3 style="margin:0 0 4px">Months that run different</h3>${b.adj.map(x=>`<div class="plch"><span><b>${esc(monthShort(x.m))} · ${esc(x.cat)}</b><span class="meta">${esc(x.why)}</span></span><span class="r mono">${fmt(x.from)} → ${fmt(x.cents)}</span></div>`).join('')}</section>`:''}
+      ${b.tips.length?`<section class="card plplan"><h3 style="margin:0 0 4px">Tips</h3>${b.tips.map(t=>`<p class="meta" style="margin:4px 0">• ${esc(t)}</p>`).join('')}</section>`:''}
+      <div style="margin:0 0 10px">${rateHTML('builder:'+(b.savT||0))}</div>
+      <div class="actions"><button class="btn primary" type="button" data-act="plaiuse">Use this budget</button><button class="btn" type="button" data-act="plaiback">Change my answers</button><button class="btn ghost" type="button" data-act="plairun">Ask again</button></div>
+      <p class="meta" style="margin-top:10px">Claude saw a summary of your categories, income and account totals, not your individual charges. This is budgeting math, not financial or investment advice.</p>`;
+  }
+  const inc=sum((planFor(todayKey).income||[]).map(i=>i.cents||0)),avg=plAvgSpend(),Y=plYear(),ya=Y+'-01'>=ymAdd(todayKey,1)?`All of ${Y}`:`Rest of ${Y}`;
+  const g=pl.goals[0]||{};
+  const step=(n,t,body)=>`<div class="plstep"><div class="plnum">${n}</div><div class="plbody"><b>${t}</b>${body}</div></div>`;
+  return `<p class="meta" style="margin:0 0 12px">Answer three questions and Claude builds a full budget around your goal: every category, using what you really spend.</p>
+    ${step(1,'When should it start?',`<div class="vtabs"><button type="button" data-act="plstart" data-v="this" aria-pressed="${pl.start==='this'}">This month</button><button type="button" data-act="plstart" data-v="next" aria-pressed="${pl.start==='next'}">Next month</button><button type="button" data-act="plstart" data-v="year" aria-pressed="${pl.start==='year'}">${ya}</button></div>${pl.start==='year'?`<p class="meta" style="margin:4px 0 0">Plans every month from ${monthLabel(s0)} to ${monthLabel(e0)}, and can adjust months that usually run different, like the holidays.</p>`:''}`)}
+    ${step(2,'How much can you put toward saving each month?',`<label class="plmoney">$<input type="text" inputmode="decimal" id="pl-save" value="${esc(String(pl.save))}" placeholder="500" aria-label="Amount you can put toward saving each month, in dollars"></label><p class="meta" style="margin:4px 0 0">What you can set aside without changing anything else. Claude recommends the amount to actually save, and what to cut if more is needed.</p><p class="meta" style="margin:4px 0 0">${inc?`Your income is ${fmt(inc)} a month.`:''}${avg?` You have spent about ${fmt(avg)} a month.`:''}${inc&&avg&&inc>avg?` That leaves about ${fmt(inc-avg)} you could save.`:''}</p>`)}
+    ${step(3,'What are you saving for?',`<div class="addgrid"><label>Goal<input type="text" id="pl-n-0" value="${esc(g.name||'')}" placeholder="House down payment" autocomplete="off"></label><label>Amount, in dollars<input type="text" inputmode="decimal" id="pl-a-0" value="${esc(String(g.amt||''))}" placeholder="20000"></label><label>Type<select id="pl-k-0"><option value="save"${g.kind!=='debt'?' selected':''}>Save up</option><option value="debt"${g.kind==='debt'?' selected':''}>Pay off</option></select></label><label>Within<select id="pl-y-0">${[1,2,3,4,5,6,7,8,10].map(y=>`<option value="${y}"${+g.yrs===y?' selected':''}>${y} year${y===1?'':'s'}</option>`).join('')}</select></label></div>${g.saved?`<p class="meta" style="margin:0">${fmt(g.saved*100)} already saved.</p>`:''}${pl.goals.length>1?`<p class="meta" style="margin:4px 0 0">Plus ${pl.goals.length-1} more goal${pl.goals.length>2?'s':''}: ${esc(pl.goals.slice(1).map(x=>x.name).filter(Boolean).join(', '))}. <button type="button" class="linkbtn" data-act="plaiquick">Edit all goals</button></p>`:''}<div class="glpre" style="margin-top:6px">${PL_IDEAS.slice(0,4).map(([n,k])=>`<button type="button" data-act="plaiidea" data-n="${esc(n)}" data-k="${k}">${esc(n)}</button>`).join('')}</div>`)}
+    <div class="plrec" id="pl-rec" role="status" aria-live="polite">${plRecHTML()}</div>
+    <details class="askrules"><summary>Your rules (${aiRules().length})</summary>${rulesHTML()}</details>
+    <label class="plnote">Anything else Claude should know? <span class="meta">(optional)</span><textarea id="pl-note" rows="2" placeholder="A raise in March, a baby due in June, we eat out less in summer…">${esc(pl.note)}</textarea></label>
+    ${pl.aiErr?`<div class="status bad" role="alert" style="margin-top:8px"><span>${esc(pl.aiErr)}</span></div>`:''}
+    <div class="actions" style="margin-top:12px"><button class="btn primary" type="button" data-act="plairun">Build my budget</button><button class="btn" type="button" data-act="plaiquick">Quick plans instead</button></div>`;
+}
+/* answers are saved as they are typed, so a redraw never loses or overwrites them */
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='ask-q'){e.preventDefault();askRun(e.target.value)}if(e.key==='Enter'&&e.target&&e.target.id==='air-note'){e.preventDefault();const b=document.querySelector('[data-act=airulenote]');if(b)b.click()}});
+['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const id=e.target&&e.target.id||'';if(pl&&/^pl-/.test(id)){plSync();plAISync();plRecUpdate()}},true));
+
+/* ---------- Rules for suggestions: categories never to cut, and notes for Claude ---------- */
+const aiRules=()=>Array.isArray(S.aiRules)?S.aiRules:(S.aiRules=[]);
+const keepCats=()=>new Set(aiRules().filter(r=>r.type==='keep'&&S.cats.includes(r.cat)).map(r=>r.cat));
+const ruleNotes=()=>aiRules().filter(r=>r.type==='note'&&r.text).map(r=>r.text);
+function rulesHTML(){
+  const rs=aiRules(),kc=keepCats(),opts=S.cats.filter(c=>!catHidden(c,todayKey)&&!isSav(groupOf(c))&&!kc.has(c));
+  return `<div class="airules"><div class="iws-lbl" style="margin-top:0">Your rules for suggestions</div>
+    ${rs.length?`<div class="airchips">${rs.map(r=>`<span class="airchip">${r.type==='keep'?`Don’t cut <b>${esc(r.cat)}</b>`:esc(r.text)}<button type="button" data-act="airulerm" data-id="${r.id}" aria-label="Remove rule">×</button></span>`).join('')}</div>`:'<p class="meta" style="margin:0 0 6px">None yet. Rules are followed by every plan and suggestion.</p>'}
+    <div class="airadd"><select id="air-cat" aria-label="Category not to cut"><option value="">Don’t cut a category…</option>${opts.map(c=>`<option>${esc(c)}</option>`).join('')}</select><button class="btn small" type="button" data-act="airulekeep">Add</button></div>
+    <div class="airadd"><input type="text" id="air-note" maxlength="120" placeholder="A note, like “Saving for a truck”" aria-label="A note for suggestions"><button class="btn small" type="button" data-act="airulenote">Add</button></div>
+    <p class="meta" style="margin:4px 0 0">“Don’t cut” is followed by the quick math too. Notes are read by Claude.</p></div>`;
+}
+
+/* ---------- Thumbs up or down on suggestions ---------- */
+const rated={};
+function rateHTML(k){
+  if(rated[k])return `<span class="rate meta" role="status">Thanks for telling us.</span>`;
+  return `<span class="rate"><span class="meta">Helpful?</span><button type="button" class="ratebtn" data-act="rate" data-k="${esc(k)}" data-v="1" aria-label="Helpful">👍</button><button type="button" class="ratebtn" data-act="rate" data-k="${esc(k)}" data-v="0" aria-label="Not helpful">👎</button></span>`;
+}
+
+/* ---------- Feedback: saved with your budget and sent to the app's suggestion box ---------- */
+const myFb=()=>Array.isArray(S.myFeedback)?S.myFeedback:(S.myFeedback=[]);
+let fbDb=null,fbUid=null,fbMsg='';
+(async function initFb(){try{if(window.iwSendFeedback){fbSend();return}if(!PREVIEW||!(window.claude&&window.claude.use))return;const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;fbDb=db;fbUid=String(id);fbSend()}catch(e){}})();
+async function fbSend(){if(window.iwSendFeedback){const un=myFb().filter(x=>!x.sent);if(!un.length)return;try{await window.iwSendFeedback(un);un.forEach(x=>{x.sent=true});save()}catch(e){}return}if(!fbDb||!fbUid)return;try{await fbDb.doc('feedback/'+fbUid).set({items:myFb().slice(-60),t:Date.now()});myFb().forEach(x=>{x.sent=true})}catch(e){}}
+function fbAdd(item){myFb().push(Object.assign({id:Date.now()+'-'+Math.random().toString(36).slice(2,6),t:todayISO},item));if(myFb().length>80)S.myFeedback=myFb().slice(-80);save();fbSend()}
+const WE_BUILT=[
+  ['Dec 2026','Plan my goals: quick plans from your own numbers, and a Claude budget builder'],
+  ['Dec 2026','A Scan tab for receipts, with long receipts read in parts'],
+  ['Dec 2026','Switch Home views without opening Customize'],
+  ['Dec 2026','Rename or delete a category from its details'],
+  ['Dec 2026','Write a note on a charge while you review it'],
+  ['Dec 2026','Themes, accent colors and larger text in Settings']];
+function feedbackHTML(){
+  const mine=myFb().filter(x=>x.kind==='idea').slice(-5).reverse();
+  return `<section class="card fbcard"><h3>Suggest a feature</h3><p class="meta" style="margin:4px 0 10px">Tell us what would make Itemwise better, or what is not working. Every idea is read.</p>
+    <div class="vtabs" role="group" aria-label="Kind"><button type="button" data-act="fbkind" data-v="idea" aria-pressed="${(S.fbKind||'idea')==='idea'}">Idea</button><button type="button" data-act="fbkind" data-v="bug" aria-pressed="${S.fbKind==='bug'}">Something’s wrong</button></div>
+    <textarea id="fb-text" rows="3" maxlength="1000" placeholder="${S.fbKind==='bug'?'What happened, and what did you expect?':'I wish Itemwise could…'}" aria-label="Your suggestion"></textarea>
+    ${fbMsg?`<p class="meta" role="status" style="margin:6px 0 0">${esc(fbMsg)}</p>`:''}
+    <div class="actions" style="margin-top:8px"><button class="btn primary" type="button" data-act="fbsend">Send</button></div>
+    ${mine.length?`<div class="iws-lbl">Your suggestions</div>${mine.map(x=>`<div class="fbrow"><span>${esc(x.text)}</span><span class="meta">${esc(x.t)}</span></div>`).join('')}`:''}</section>
+  <section class="card"><h3>You asked, we built</h3><p class="meta" style="margin:4px 0 8px">Recent changes that came from people using Itemwise.</p>${WE_BUILT.map(([d,t])=>`<div class="fbrow"><span>✓ ${esc(t)}</span><span class="meta">${esc(d)}</span></div>`).join('')}</section>`;
+}
+
+/* ---------- Home: one budget suggestion at a time, worked out from your numbers ---------- */
+function homeTipCalc(){
+  if(!PREVIEW||curMonth!==todayKey)return null;
+  const dim=daysIn(todayKey),day=today.getDate(),daysLeft=dim-day+1;
+  if(day<3)return null;
+  const st=stats(todayKey),B=planFor(todayKey).budgets,kc=keepCats(),seen=S.tipSeen||{},f=day/dim;
+  const flex=S.cats.filter(c=>!catHidden(c,todayKey)&&!isSav(groupOf(c))&&!isNoPace(groupOf(c)));
+  const cnt={},big={};S.txs.forEach(t=>{if(!tmo(t).startsWith(todayKey)||t.status==='transfer'||t.status==='credit'||t.status==='review')return;(t.allocations||[]).forEach(a=>{cnt[a.cat]=(cnt[a.cat]||0)+1;big[a.cat]=Math.max(big[a.cat]||0,a.cents)})});
+  const row=c=>{const rb=rollInfo(c,todayKey),cap=(B[c]||0)+(rb?rb.carry:0),spent=st.spent[c]||0;return {c,cap,spent,proj:Math.round(spent/f),daily:(cnt[c]||0)>=3&&(big[c]||0)<=cap*0.5}};
+  const rows=flex.map(row).filter(r=>r.cap>0);
+  const ok=k=>!seen[k];
+  /* 1. on pace to go over, and another category has room: move money */
+  const hot=rows.filter(r=>r.daily&&daysLeft>=4&&r.spent>=r.cap*0.8&&r.spent/r.cap>f+0.15&&r.proj-r.cap>=1000).sort((a,b)=>(b.proj-b.cap)-(a.proj-a.cap));
+  const spareOf=r=>Math.min(r5(r.cap-Math.max(r.proj,r.spent)),r5(r.cap-r.spent));
+  for(const h of hot){
+    const need=r5up(h.proj-h.cap);
+    const donors=rows.filter(r=>r.c!==h.c&&!kc.has(r.c)&&spareOf(r)>=1000).map(r=>({...r,spare:spareOf(r)})).sort((a,b)=>b.spare-a.spare);
+    for(const d of donors){const key=todayKey+':'+h.c+':'+d.c,mv=Math.min(need,d.spare);if(ok(key)&&mv>=1000)return {kind:'move',key,hot:h,don:d,mv,daysLeft}}
+  }
+  return null;
+}
+function homeTip(){
+  const t=homeTipCalc();if(!t)return '';
+  const card=(body,btns)=>`<section class="card hometip" aria-label="Suggestion"><div class="card-top"><h3>💡 Suggestion</h3>${rateHTML('tip:'+t.key)}</div>${body}<div class="actions">${btns}</div></section>`;
+  const no=`<button class="btn" type="button" data-act="tipno" data-k="${esc(t.key)}">Not now</button>`;
+  if(t.kind==='move'){const pct=Math.round(t.hot.spent/t.hot.cap*100);
+    return card(`<p style="margin:6px 0 4px"><b>${esc(t.hot.c)}</b> is ${pct}% used with ${t.daysLeft} days left. At this pace it ends about <b>${fmt(r5up(t.hot.proj-t.hot.cap))}</b> over.</p><p class="meta" style="margin:0 0 10px">Move ${fmt(t.mv)} from <b>${esc(t.don.c)}</b>, which is on pace to have ${fmt(t.don.spare)} left?</p>`,
+      `<button class="btn primary" type="button" data-act="tipapply" data-k="${esc(t.key)}">Move ${fmt(t.mv)}</button>${no}`)}
+  if(t.kind==='slow')return card(`<p style="margin:6px 0 4px"><b>${esc(t.hot.c)}</b> is on pace to end about <b>${fmt(r5up(t.hot.proj-t.hot.cap))}</b> over, and no other category has room to cover it.</p><p class="meta" style="margin:0 0 10px">${t.perDay>0?`Keep it to about ${fmt(t.perDay)} a day for the next ${t.daysLeft} days to stay on plan.`:'It is already used up, so try to hold off on it until next month.'}</p>`,
+      `<button class="btn" type="button" data-act="tipno" data-k="${esc(t.key)}">Got it</button>`);
+  if(t.kind==='save')return card(`<p style="margin:6px 0 4px"><b>${esc(t.don.c)}</b> still has ${fmt(t.don.cap-t.don.spent)} left with ${t.daysLeft} day${t.daysLeft===1?'':'s'} to go.</p><p class="meta" style="margin:0 0 10px">Move ${fmt(t.mv)} of it to <b>${esc(t.to)}</b> now, while it is still there?</p>`,
+      `<button class="btn primary" type="button" data-act="tipapply" data-k="${esc(t.key)}">Move ${fmt(t.mv)}</button>${no}`);
+  return card(`<p style="margin:6px 0 4px">${t.ahead?`Everything is on plan. <b>${esc(t.ahead.c)}</b> is going a little fast: ${Math.round(t.ahead.spent/t.ahead.cap*100)}% used so far.`:'Every category is on pace this month. Nice work.'}</p>${t.room?`<p class="meta" style="margin:0 0 10px">Most room left: ${esc(t.room.c)}, ${fmt(t.room.cap-t.room.spent)}.</p>`:''}`,
+      `<button class="btn" type="button" data-act="tipno" data-k="${esc(t.key)}">Hide for this month</button>`);
+}
+function tipApply(k){
+  const t=homeTipCalc();if(!t||t.key!==k)return;
+  const snap=snapshot(),own=ownPlan(todayKey),to=t.kind==='save'?t.to:t.hot.c;
+  own.budgets[to]=(own.budgets[to]||0)+t.mv;own.budgets[t.don.c]=Math.max(0,(own.budgets[t.don.c]||0)-t.mv);
+  S.tipSeen=S.tipSeen||{};S.tipSeen[k]='applied';commit();
+  toast(`Moved ${fmt(t.mv)} from ${t.don.c} to ${to} for ${monthLabel(todayKey)}.`,snap);
+}
+function tipNo(k){S.tipSeen=S.tipSeen||{};S.tipSeen[k]='no';Object.keys(S.tipSeen).forEach(x=>{if(x.slice(0,7)<ymAdd(todayKey,-2))delete S.tipSeen[x]});commit()}
+
+/* ---------- Ask Itemwise: a question, a plain answer, and changes you approve one by one ---------- */
+let ask=null;
+const ASK_CHIPS=['Where can I cut $200?','Plan for Christmas','Why was last month high?'];
+function askPrompt(q){
+  const sum0=plSummary([]);delete sum0.goals;
+  return `You are the helper inside Itemwise, a household budgeting app. Answer the person's question using their budget summary below. Amounts are US dollars per month unless named otherwise. "last_month_spent" is the most recent finished month.
+
+${JSON.stringify(sum0)}
+
+Question: ${JSON.stringify(String(q).slice(0,400))}
+
+Rules:
+- Answer in plain words, under 120 words, specific to their numbers. If the summary cannot answer it, say so.
+- If budget changes would help, suggest them in "changes". Each is a new monthly amount for one category in one month (YYYY-MM, from ${todayKey} to ${ymAdd(todayKey,12)}). Suggest at most 6. Never change "fixed bill" categories. Never lower a category in rules.never_cut, and follow rules.notes.
+- Changes are only suggestions the person approves. Budgeting math only: never name investments or products.
+
+Reply with ONLY one JSON object, no other text:
+{"answer":"...","changes":[{"month":"YYYY-MM","category":"exact name","amount":number,"why":"short reason"}]}`;
+}
+async function askRun(q){
+  q=String(q||'').trim();if(!q){ask={q:'',err:'Type a question, or tap one of the examples.'};render();return}
+  if(!plAI)return;
+  if(ask&&ask.ctl)ask.ctl.abort();
+  const ctl=new AbortController();ask={q,busy:true,ctl};render();
+  try{
+    const r=await plAI.json(askPrompt(q),{signal:ctl.signal});
+    if(!ask||ask.ctl!==ctl)return;
+    const kc=keepCats(),vis=S.cats.filter(c=>!catHidden(c,todayKey)&&!isNoPace(groupOf(c))),hi=ymAdd(todayKey,12),ch=[];
+    (Array.isArray(r&&r.changes)?r.changes:[]).slice(0,6).forEach(x=>{const c=x&&x.category,m=String(x&&x.month||todayKey),v=Math.round(Number(x&&x.amount)*100);if(!vis.includes(c)||m<todayKey||m>hi||!/^\d{4}-\d{2}$/.test(m)||!Number.isFinite(v)||v<0)return;const from=planFor(m).budgets[c]||0;if(v===from||(kc.has(c)&&v<from))return;ch.push({m,c,v,from,why:String(x.why||'').slice(0,120),done:false})});
+    ask={q,answer:String(r&&r.answer||'').slice(0,900),ch,id:Date.now()};
+  }catch(e){if(!ask||ask.ctl!==ctl)return;ask={q,err:e&&e.code==='cancelled'?'':e&&e.code==='not_granted'?'Itemwise needs your OK to use Claude for this. Try again and allow it when asked.':e&&e.code==='rate_limited'?'Too many questions just now. Wait a minute and try again.':'Claude could not answer this time. Try again.'}}
+  render();
+}
+function askApply(i){
+  const list=i==='all'?ask.ch.filter(x=>!x.done):[ask.ch[+i]].filter(x=>x&&!x.done);if(!list.length)return;
+  const snap=snapshot();list.forEach(x=>{ownPlan(x.m).budgets[x.c]=x.v;x.done=true});commit();
+  toast(list.length===1?`${list[0].c} set to ${fmt(list[0].v)} for ${monthLabel(list[0].m)}.`:`${list.length} changes made.`,snap);
+}
+function askHTML(){
+  if(!PREVIEW||!plAI)return '';
+  let out='';
+  if(ask&&ask.busy)out=`<div class="status warn" role="status"><span>Claude is looking at your budget…</span><button class="btn small" type="button" data-act="askstop">Stop</button></div>`;
+  else if(ask&&ask.err)out=`<div class="status bad" role="alert"><span>${esc(ask.err)}</span></div>`;
+  else if(ask&&ask.answer!==undefined)out=`<div class="askans"><div class="meta">You asked: ${esc(ask.q)}</div><p style="margin:6px 0 8px;white-space:pre-line">${esc(ask.answer)}</p>
+    ${ask.ch.length?`<div class="iws-lbl">Suggested changes</div>${ask.ch.map((x,i)=>`<div class="plch"><span><b>${esc(x.c)}</b> · ${esc(monthShort(x.m))}<span class="meta">${fmt(x.from)} → ${fmt(x.v)}${x.why?` · ${esc(x.why)}`:''}</span></span>${x.done?'<span class="meta">Done</span>':`<button class="btn small" type="button" data-act="askapply" data-i="${i}">Apply</button>`}</div>`).join('')}${ask.ch.filter(x=>!x.done).length>1?'<div class="actions" style="margin-top:6px"><button class="btn small ghost" type="button" data-act="askapply" data-i="all">Apply all</button></div>':''}`:''}
+    <div style="margin-top:8px">${rateHTML('ask:'+ask.id)}</div></div>`;
+  return `<section class="card askcard"><h3>Ask Itemwise</h3><p class="meta" style="margin:4px 0 8px">Ask about your spending. Claude answers from a summary of your budget, and any change waits for you to approve it.</p>
+    <div class="glpre" style="margin:0 0 8px">${ASK_CHIPS.map(q=>`<button type="button" data-act="askchip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+    <div class="askrow"><input type="text" id="ask-q" maxlength="400" placeholder="Ask anything about your budget" aria-label="Your question" value="${esc(ask&&ask.q||'')}"><button class="btn primary" type="button" data-act="askgo"${ask&&ask.busy?' disabled':''}>Ask</button></div>
+    ${out}
+    <details class="askrules"${S.aiRules&&S.aiRules.length?'':''}><summary>Your rules (${aiRules().length})</summary>${rulesHTML()}</details></section>`;
+}
+function plannerCard(){
+  if(!PLANNER)return '';
+  const ms=plMonths().length;
+  return `<section class="card plcard" style="margin-bottom:16px"><div class="card-top"><h3>Plan my goals</h3><span class="pill">Preview</span></div><p class="meta" style="margin:6px 0 10px">Tell Itemwise what you are working toward, like a rainy-day fund, a house or paying off a loan. Itemwise looks at ${ms?`your last ${ms} month${ms===1?'':'s'} of spending and income`:'your budget'} and suggests three plans to choose from.${S.chosenPlan?` You are on the <b>${esc(S.chosenPlan.name)}</b> plan from ${monthLabel(S.chosenPlan.from)}.`:''}</p><div class="actions"><button class="btn primary" type="button" data-act="plopen">${S.chosenPlan?'Plan again':'Quick plans'}</button>${plAI?'<button class="btn" type="button" data-act="plaiopen">Build my budget with Claude</button>':''}</div><p class="meta" style="margin:8px 0 0">Quick plans are plain math and stay on this device. The Claude builder makes a whole budget around one goal.</p></section>`;
+}
+function plannerHTML(){
+  if(pl.busy)return `<div class="status warn" role="status"><span>Claude is looking at your budget and your notes. This can take up to a minute.</span><button class="btn small" type="button" data-act="plcancel">Stop</button></div>`;
+  if(pl.res){
+    const goals=pl.goalsUsed,m0=plStartM();
+    const fromAI=pl.res[0]&&pl.res[0].src==='claude';
+    return `<p class="meta" style="margin:0 0 12px">${fromAI?'Claude’s suggestions':'Ways to get there'}, starting ${monthLabel(m0)}. Pick one to fill in your budget. You can change any amount after.</p>`+pl.res.map((p,k)=>`<section class="card plplan"><h3 style="margin:0 0 4px">${esc(p.name)}</h3><p style="margin:0 0 10px">${esc(p.summary)}</p>
+      <div class="plg">${goals.map((g,i)=>{const f=p.fin[i];return `<div class="plgr"><span><b>${esc(g.name)}</b><span class="meta">${p.gm[i]?`${g.kind==='debt'?'Extra payment':'Set aside'} ${fmt(p.gm[i])} a month`:f.after?'Gets the money when the goal before it is done':'Nothing for now'}</span></span><span class="r">${f.when?`<b>${monthLabel(f.when)}</b><span class="meta ${f.late>0?'bad':''}">${f.after&&!p.gm[i]?`after ${esc(f.after)}, `:''}${f.late>0?`${f.late} month${f.late===1?'':'s'} later than you wanted`:'on time'}</span>`:'<span class="meta">Waits for now</span>'}</span></div>`}).join('')}</div>
+      ${p.ch.length?`<div class="iws-lbl" style="margin-top:10px">Budget changes</div>${p.ch.map(x=>`<div class="plch"><span><b>${esc(x.cat)}</b> ${fmt(x.from)} → ${fmt(x.cents)}<span class="meta">${esc(x.why)}</span></span><span class="mono ${x.cents<x.from?'good':''}">${x.cents<x.from?'−':'+'}${fmt(Math.abs(x.cents-x.from))}</span></div>`).join('')}`:'<p class="meta">No budget changes needed.</p>'}
+      <p class="meta" style="margin:8px 0 0">${p.left>=0?`Leaves ${fmt(p.left)} a month not assigned.`:`<span class="bad">This plan is ${fmt(-p.left)} a month more than your income. Pick another or trim more after.</span>`}${p.watch?` ${esc(p.watch)}`:''}</p>
+      <div class="actions" style="margin-top:10px;align-items:center"><button class="btn primary" type="button" data-act="pluse" data-i="${k}">Use this plan</button>${rateHTML('plan:'+(p.src||'math')+':'+p.name)}</div></section>`).join('')+
+      (plAI?`<section class="card plai"><h3 style="margin:0 0 4px">Want a whole budget built around your goal?</h3><p class="meta" style="margin:0 0 8px">Tell Claude what you can save each month and it fills in every category for you.</p><div class="actions"><button class="btn" type="button" data-act="plaiopen">Build my budget with Claude</button></div></section>`:'')+
+      `<div class="actions"><button class="btn" type="button" data-act="plback">Change my goals</button></div><p class="meta" style="margin-top:10px">Suggestions use budgeting math on your own numbers. They are not financial or investment advice.</p>`;
+  }
+  const catOpt=(sel,kind)=>`<option value="">${kind==='debt'?'No budget category':'Savings'}</option>`+S.cats.filter(c=>!catHidden(c,todayKey)).map(c=>`<option${c===sel?' selected':''}>${esc(c)}</option>`).join('');
+  const rows=pl.goals.map((g,i)=>`<div class="plrow"><div class="plrh"><b>Goal ${i+1}</b>${i?`<button class="btn small ghost" type="button" data-act="plup" data-i="${i}" aria-label="Move goal ${i+1} up">▲</button>`:''}<button class="btn small ghost" type="button" data-act="plrm" data-i="${i}">Remove</button></div>
+    <div class="addgrid"><label>What for<input type="text" id="pl-n-${i}" value="${esc(g.name)}" placeholder="Rainy-day fund" autocomplete="off"></label>
+    <label>${g.kind==='debt'?'Amount owed':'Amount needed'}, in dollars<input type="text" inputmode="decimal" id="pl-a-${i}" value="${esc(String(g.amt))}" placeholder="10000"></label>
+    <label>Type<select id="pl-k-${i}"><option value="save"${g.kind==='save'?' selected':''}>Save up</option><option value="debt"${g.kind==='debt'?' selected':''}>Pay off</option></select></label>
+    <label>Within<select id="pl-y-${i}">${[1,2,3,4,5,6,7,8,10].map(y=>`<option value="${y}"${+g.yrs===y?' selected':''}>${y} year${y===1?'':'s'}</option>`).join('')}</select></label>
+    <label>${g.kind==='debt'?'Payments go in':'Money goes in'}<select id="pl-c-${i}">${catOpt(g.cat,g.kind)}</select></label></div>${g.saved?`<p class="meta" style="margin:0">${fmt(g.saved*100)} already saved.</p>`:''}</div>`).join('');
+  const avg=plAvgSpend();
+  return `<p class="meta" style="margin:0 0 10px">List what you are working toward, most important first. Plans are worked out on this device from your own numbers.</p>
+    ${rows}
+    ${pl.goals.length<6?`<div class="glpre" role="group" aria-label="Add a goal">${PL_IDEAS.map(([n,k])=>`<button type="button" data-act="pladd" data-n="${esc(n)}" data-k="${k}">+ ${esc(n)}</button>`).join('')}<button type="button" data-act="pladd" data-n="" data-k="save">+ Something else</button></div>`:''}
+    ${avg?`<p class="meta" style="margin:6px 0 0">Tip: a rainy-day fund is often 3 to 6 months of spending. Yours is about ${fmt(avg)} a month.</p>`:''}
+    <details class="askrules"><summary>Your rules (${aiRules().length})</summary>${rulesHTML()}</details>
+    <div class="iws-lbl">Start the plan</div><div class="vtabs"><button type="button" data-act="plstart" data-v="this" aria-pressed="${pl.start==='this'}">This month</button><button type="button" data-act="plstart" data-v="next" aria-pressed="${pl.start==='next'}">Next month</button></div>
+    ${pl.err?`<div class="status bad" role="alert" style="margin-top:8px"><span>${esc(pl.err)}</span></div>`:''}
+    <div class="actions" style="margin-top:12px"><button class="btn primary" type="button" data-act="plrun">Build my plans</button><button class="btn" type="button" data-act="panelclose">Cancel</button></div>`;
+}
+function viewData(){if(pl)panelExtra=pl.mode==='ai'?{key:'plai'+(pl.ai?'r':pl.busy?'b':''),title:pl.ai?'Your budget':'Build my budget',html:plAIHTML()}:{key:'planner'+(pl.res?'r':pl.busy?'b':''),title:pl.res?'Your plans':'Quick plans',html:plannerHTML()};return plannerCard()+askHTML()+analysisHTML()}
 /* Things worth a notification, each sent once. The website shows them when you have turned notifications on. */
 function notifyScan(){
   if(typeof window.iwNotify!=='function'||tourDemo||S.demo)return;
@@ -2213,7 +2696,7 @@ function notifyScan(){
   if(on('limit'))S.cats.filter(c=>!isSav(groupOf(c))&&!isNoPace(groupOf(c))&&(B[c]||0)>0&&!catHidden(c,m)).forEach(c=>{const lim=(B[c]||0)+((rollInfo(c,m)||{}).carry||0),sp=catSpentIn(c,m);
     if(lim>0&&sp>lim+OVER_SLACK)out.push({k:'over-'+m+'-'+c,t:`${c} is over budget`,b:`${fmt(sp)} spent of ${fmt(lim)} this month.`,tab:'budgets'});
     else if(lim>0&&sp>=lim*0.9)out.push({k:'near-'+m+'-'+c,t:`${c} is almost used up`,b:`${fmt(Math.max(lim-sp,0))} left of ${fmt(lim)} this month.`,tab:'budgets'})});
-  const pm=ymAdd(m,-1);if(on('tally')&&tallyReady(pm)&&stats(pm).n)out.push({k:'tally-'+pm,t:`Your ${monthLabel(pm).split(' ')[0]} Tally is ready`,b:'See how last month went.',tab:'overview'});
+  const pm=ymAdd(m,-1);if(on('tally')&&tallyOpen(pm)&&stats(pm).n)out.push({k:'tally-'+pm,t:`Your ${monthLabel(pm).split(' ')[0]} Tally is ready`,b:'See how last month went.',tab:'overview'});
   if(on('price')&&S.cats.some(isSubCat)){const ms=[pm,m];S.cats.filter(isSubCat).forEach(c=>{const u=subUps(c,ms)[m]||[];u.forEach(x=>out.push({k:'price-'+m+'-'+x.n,t:`${x.n} costs more`,b:`${fmt(x.from)} last month, ${fmt(x.to)} now.`,tab:'budgets'}))})}
   let n=0;out.forEach(x=>{if(sent[x.k]||n>=3)return;sent[x.k]=Date.now();n++;try{window.iwNotify(x.t,x.b,x.k,x.tab)}catch(e){}});
   const cut=Date.now()-90*864e5;Object.keys(sent).forEach(k=>{if(sent[k]<cut)delete sent[k]});
@@ -2222,7 +2705,8 @@ function notifyScan(){
 let notifyT=null;function notifySoon(){clearTimeout(notifyT);notifyT=setTimeout(()=>{try{notifyScan()}catch(e){}},1500)}
 window.iwNotifyScan=notifySoon;
 /* More: the less-used pages, one tap away. */
-function viewMore(){
+function viewMore(){return viewMoreOld()+(PREVIEW?feedbackHTML():'')}
+function viewMoreOld(){
   const ic={accounts:'$',import:'⇪',rules:'≡'},sub={accounts:`${(S.accts||[]).length} account${(S.accts||[]).length===1?'':'s'}`,import:'Bank files and backups',rules:`${S.rules.length} store rule${S.rules.length===1?'':'s'}`};
   return `<div class="morelist">${MORE_TABS.map(k=>`<a class="card moreitem" href="#${k}"><span class="moreic" aria-hidden="true">${ic[k]}</span><span class="moretx"><b>${MORE_LABELS[k]}</b><span class="meta">${esc(TAB_DESC[k])}</span><span class="meta">${esc(sub[k])}</span></span><span aria-hidden="true" class="morego">›</span></a>`).join('')}</div>`;
 }
@@ -2461,7 +2945,7 @@ function viewOverview(){
     ${Object.keys(WIDGETS).filter(id=>!list.includes(id)).length?`<div class="meta" style="margin:10px 0 4px">Not shown</div>${Object.keys(WIDGETS).filter(id=>!list.includes(id)).map(id=>`<div class="incrow"><span>${esc(WIDGETS[id].t)}<br><span class="meta">${esc(WIDGETS[id].d)}</span></span><button class="btn small primary" type="button" data-act="dashtog" data-w="${id}">Show</button></div>`).join('')}`:''}</section>`:'';
   const custom=!PRESETS[cur]||JSON.stringify(list)!==JSON.stringify(PRESETS[cur]);
   const views=dashEdit?'':`<div class="hviews" role="group" aria-label="Home view">${Object.keys(PRESETS).map(k=>`<button type="button" data-act="dashpreset" data-p="${k}" aria-pressed="${!custom&&cur===k}">${PRESET_NAMES[k]}</button>`).join('')}${custom?'<button type="button" data-act="dashedit" aria-pressed="true" title="Your own mix. Tap to change it.">My view ✎</button>':''}</div>`;
-  return homeHero()+`${views}${editor}${list.map(id=>WIDGETS[id].r()).join('')||'<p class="meta">No widgets shown. Tap ✎ Customize at the top to add some.</p>'}`;
+  return homeTip()+homeHero()+`${views}${editor}${list.map(id=>WIDGETS[id].r()).join('')||'<p class="meta">No widgets shown. Tap ✎ Customize at the top to add some.</p>'}`;
 }
 
 /* ---------- events ---------- */
@@ -2487,7 +2971,7 @@ function renderPanel(){
 }
 function panelClose(){
   if(openId!==null)closeEditor();
-  logInc=null;openCats=new Set();goalEdit=null;yearOpen=false;goalPanel=null;render();
+  logInc=null;openCats=new Set();goalEdit=null;yearOpen=false;goalPanel=null;if(pl){if(pl.ctl)pl.ctl.abort();pl=null}render();
 }
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&document.getElementById('epanel')&&!wrapSt&&!sheetOpen){e.preventDefault();panelClose()}
@@ -2759,7 +3243,7 @@ function wrapMark(m){if(!m)return;wrapMem.push(m);try{const a=wrapSeen();if(!a.i
 /* Offered in the last 3 days of a month, and for the first 10 days of the next. Shown once per device, so each person sees their own. */
 function wrapCandidate(){
   const dim=daysIn(todayKey),d=today.getDate();
-  const m=(d>SETTLE&&d<=14)?ymAdd(todayKey,-1):null;
+  const m=((S.demo||tourDemo)?(d>SETTLE&&d<=14):(d>SETTLE&&d<=SETTLE+TALLY_DAYS))?ymAdd(todayKey,-1):null;
   if(!m||wrapSeen().includes(m)||wrapMem.includes(m))return null;
   return stats(m).n>0?m:null;
 }
@@ -2767,7 +3251,7 @@ let noteIdx=0;
 /* Month cards share one spot and show one at a time, most urgent first. */
 function renderTally(){
   const e=$('#tally');if(!e)return;
-  const pmT=ymAdd(todayKey,-1),tm=(curMonth&&stats(curMonth).n&&tallyReady(curMonth))?curMonth:(curMonth===todayKey&&tallyReady(pmT)&&stats(pmT).n?pmT:null);
+  const pmT=ymAdd(todayKey,-1),tm=(curMonth&&stats(curMonth).n&&tallyOpen(curMonth))?curMonth:(curMonth===todayKey&&tallyOpen(pmT)&&stats(pmT).n?pmT:null);
   const tally=tm&&(view==='overview'||view==='budgets')?(()=>{const nw=wrapCandidate()===tm,mn=monthLabel(tm).split(' ')[0];return `<button class="tally" type="button" data-act="wrapopen" data-m="${tm}"><span><b>The Tally</b> - Your ${esc(mn)} review${nw?' <em class="tnew">New</em>':''}</span><span aria-hidden="true" class="tgo">Watch ›</span></button>`})():'';
   const tNew=tm&&wrapCandidate()===tm,q=(tNew?[tally,settleHTML(),startPlanHTML(),yearOfferHTML()]:[settleHTML(),startPlanHTML(),yearOfferHTML(),tally]).filter(Boolean),n=q.length;
   if(!n){e.innerHTML='';return}
@@ -2796,7 +3280,7 @@ function settleHTML(){
   const all=n>1?`<button class="btn small" type="button" data-act="moveall">Count all ${n} in ${pS}</button>`:'';
   const head=`<div class="card-top settlehead"><button class="catbtn" type="button" data-act="settletog" aria-expanded="${settleOpen}"><span class="chev">${settleOpen?'▾':'▸'}</span><span><b>Settling ${esc(monthLabel(pm))}</b><span class="meta settlesum">${sumTxt}${movTxt}</span></span></button>${settleOpen?'':all}</div>`;
   if(!settleOpen)return `<section class="card settle">${head}</section>`;
-  return `<section class="card settle">${head}<p class="meta" style="margin:4px 0 8px">Charges that post in the first ${SETTLE} days of the month can still count toward ${esc(monthLabel(pm))}. Your ${pS} Tally unlocks on ${esc(monthShort(todayKey))} ${SETTLE+1}, once the numbers are complete.</p>${n?list.map(t=>row(t,false)).join('')+(all?`<div class="actions" style="margin-top:6px">${all}</div>`:''):'<p class="meta">No new charges to settle yet.</p>'}${moved.length?`<div class="sub" style="margin-top:8px">Counted in ${pS}</div>`+moved.map(t=>row(t,true)).join(''):''}</section>`;
+  return `<section class="card settle">${head}<p class="meta" style="margin:4px 0 8px">Charges that post in the first ${SETTLE} days of the month can still count toward ${esc(monthLabel(pm))}. Your ${pS} Tally opens on ${esc(monthShort(todayKey))} ${SETTLE+1}, once the numbers are complete, and you can watch it through ${esc(monthShort(todayKey))} ${SETTLE+TALLY_DAYS}.</p>${n?list.map(t=>row(t,false)).join('')+(all?`<div class="actions" style="margin-top:6px">${all}</div>`:''):'<p class="meta">No new charges to settle yet.</p>'}${moved.length?`<div class="sub" style="margin-top:8px">Counted in ${pS}</div>`+moved.map(t=>row(t,true)).join(''):''}</section>`;
 }
 function wrapBannerHTML(){const m=wrapCandidate();return m?`<div class="notice wnote"><span>✨ Your <b>${esc(monthLabel(m))}</b> Tally is ready.</span><span><button class="btn small primary" type="button" data-act="wrapopen" data-m="${m}">Watch</button> <button class="btn small ghost" type="button" data-act="wrapskip" data-m="${m}">Not now</button></span></div>`:''}
 function wrapData(m){
@@ -2895,7 +3379,7 @@ document.addEventListener('click',e=>{
   if(a==='rensave'||a==='cdelyes'||a==='gdelyes')editRow=null;
   switch(a){
     case 'open':openEditor(id);break;
-    case 'wrapopen':if(!tallyReady(b.dataset.m||curMonth)){toast('The Tally unlocks after the first '+SETTLE+' days of next month.');break}wrapOpen(b.dataset.m||curMonth);break;
+    case 'wrapopen':{const wm=b.dataset.m||curMonth;if(!tallyOpen(wm)){const nx=ymAdd(wm,1);toast(tallyReady(wm)?`The ${monthLabel(wm)} Tally was open ${monthShort(nx)} ${SETTLE+1}–${SETTLE+TALLY_DAYS}.`:`The ${monthLabel(wm)} Tally opens ${monthShort(nx)} ${SETTLE+1} and stays open for ${TALLY_DAYS} days.`);break}}wrapOpen(b.dataset.m||curMonth);break;
     case 'startplan':{const snap=snapshot();ownPlan(curMonth);commit();toast(isFuture(curMonth)?monthLabel(curMonth)+' planned. Change any amounts in Budgets.':monthLabel(curMonth)+' started. Change any amounts in Budgets.',snap);break}
     case 'unplan':{if(!isFuture(curMonth)||!S.plans[curMonth])break;const snap=snapshot();delete S.plans[curMonth];commit();toast(monthLabel(curMonth)+' plan cleared.',snap);break}
     case 'move':{const t=find(id);if(t&&canMove(t)){const snap=snapshot();t.mo=ymAdd(todayKey,-1);commit();toast(`${niceName(t.desc)} now counts in ${monthLabel(t.mo)}.`,snap)}break}
@@ -2931,6 +3415,36 @@ document.addEventListener('click',e=>{
     case 'addline':addLine();break;
     case 'remainder':addRemainder();break;
     case 'rcstop':if(rcCtl)rcCtl.abort();break;
+    case 'plopen':plOpen();break;
+    case 'airulekeep':{const v=($('#air-cat')||{}).value;if(v&&!keepCats().has(v)){aiRules().push({id:Date.now(),type:'keep',cat:v});commit()}break}
+    case 'airulenote':{const e=$('#air-note'),v=e&&e.value.trim();if(v){aiRules().push({id:Date.now(),type:'note',text:v.slice(0,120)});commit()}break}
+    case 'airulerm':S.aiRules=aiRules().filter(r=>String(r.id)!==b.dataset.id);commit();break;
+    case 'rate':{const k=b.dataset.k;if(rated[k])break;rated[k]=1;fbAdd({kind:'rating',what:k.slice(0,80),up:b.dataset.v==='1'});render();break}
+    case 'fbkind':S.fbKind=b.dataset.v;render();break;
+    case 'fbsend':{const e=$('#fb-text'),v=e&&e.value.trim();if(!v){fbMsg='Type your idea first.';render();break}fbAdd({kind:S.fbKind==='bug'?'bug':'idea',text:v.slice(0,1000)});fbMsg=(fbDb||window.iwSendFeedback)&&navigator.onLine!==false?'Thanks! Your suggestion was sent.':'Thanks! Saved, and it will be sent when you are connected.';render();break}
+    case 'tipapply':tipApply(b.dataset.k);break;
+    case 'tipno':tipNo(b.dataset.k);break;
+    case 'askchip':{const e=$('#ask-q');if(e)e.value=b.dataset.q;askRun(b.dataset.q);break}
+    case 'askgo':askRun(($('#ask-q')||{}).value);break;
+    case 'askstop':if(ask&&ask.ctl)ask.ctl.abort();ask=null;render();break;
+    case 'askapply':if(ask&&ask.ch)askApply(b.dataset.i);break;
+    case 'plaiopen':plAIOpen();break;
+    case 'plairun':plAIRun();break;
+    case 'plaiuse':plAIApply();break;
+    case 'plaiback':if(pl){pl.ai=null;render()}break;
+    case 'plall':if(pl){pl.showAll=!pl.showAll;render()}break;
+    case 'plaiquick':if(pl){plAISync();plSync();pl.mode='quick';pl.res=null;if(pl.start==='year')pl.start='next';render()}break;
+    case 'plaiidea':{plSync();plAISync();const g=pl.goals[0]||(pl.goals[0]={saved:0,yrs:2});g.name=b.dataset.n;g.kind=b.dataset.k;g.tcat=undefined;g.gid=undefined;g.saved=0;g.cat=g.kind==='debt'?plDebtCat():plSaveCat();if(g.name==='Rainy-day fund'&&plAvgSpend())g.amt=Math.round(plAvgSpend()*3/100/100)*100;else g.amt='';render();break}
+    case 'plrun':plBuild();break;
+    case 'plai':plRun();break;
+    case 'plquick':if(pl&&pl.quick){pl.res=pl.quick;pl.aiErr='';render()}break;
+    case 'plcancel':if(pl&&pl.ctl)pl.ctl.abort();if(pl){pl.busy=false;pl.ctl=null;render()}break;
+    case 'plback':if(pl){const nt=$('#pl-note');if(nt)pl.note=nt.value;pl.res=null;pl.quick=null;render()}break;
+    case 'pluse':plApply(+b.dataset.i);break;
+    case 'pladd':{plSync();const k=b.dataset.k;pl.goals.push({name:b.dataset.n,amt:b.dataset.n==='Rainy-day fund'&&plAvgSpend()?Math.round(plAvgSpend()*3/100/100)*100:'',saved:0,yrs:k==='debt'?3:2,kind:k,cat:k==='debt'?plDebtCat():plSaveCat()});render();break}
+    case 'plrm':plSync();pl.goals.splice(+b.dataset.i,1);if(!pl.goals.length)pl.goals.push({name:'',amt:'',saved:0,yrs:2,kind:'save',cat:plSaveCat()});render();break;
+    case 'plup':{plSync();const i=+b.dataset.i;[pl.goals[i-1],pl.goals[i]]=[pl.goals[i],pl.goals[i-1]];render();break}
+    case 'plstart':plSync();plAISync();pl.start=b.dataset.v;render();break;
     case 'scread':{if(!scanTray.length)break;const fs=scanTray.map(x=>x.file),n=fs.length;trayClear(scanTray);rcRun([{name:n>1?`Receipt (${n} photos)`:'Receipt photo',files:fs}]);break}
     case 'scclear':trayClear(scanTray);render();break;
     case 'scrm':trayDrop(scanTray,+b.dataset.i);render();break;
@@ -3250,6 +3764,7 @@ document.addEventListener('change',e=>{
   if(id==='restorefile'){const f=el.files&&el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>restoreFrom(String(r.result));r.readAsText(f);return}
   if(id==='sc-cam'||id==='sc-pick'){const fs=[...(el.files||[])];el.value='';if(fs.length){trayAdd(scanTray,fs);render()}return}
   if(id==='ed-cam'||id==='ed-pick'){const fs=[...(el.files||[])];el.value='';if(fs.length&&draft){trayAdd(draft.photos||(draft.photos=[]),fs);draft.scan=null;render()}return}
+  if(/^pl-k-\d+$/.test(id)&&pl){plSync();plAISync();const g=pl.goals[+id.slice(5)];if(g)g.cat=g.kind==='debt'?plDebtCat():plSaveCat();render();return}
   if(id==='rcimgs'){const fs=[...(el.files||[])];el.value='';if(fs.length)rcRun(fs.map(f=>({name:f.name||'Receipt photo',files:[f]})));return}
   if(d.gcat){const t=find(+d.gcat);if(t)t.allocations=[{cat:el.value,cents:t.cents}];commit();return}
   if(d.map!==undefined&&imp){imp.map[d.map]=+el.value;render();return}

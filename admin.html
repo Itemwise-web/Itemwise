@@ -4,7 +4,7 @@
 input,button{font:inherit;padding:8px;border-radius:6px;border:1px solid #3a4452;background:#1a212b;color:#e8ecf1}button{cursor:pointer;background:#4f8cff;border:0;color:#fff}
 table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;border-bottom:1px solid #26303d;text-align:left}small{color:#9aa6b5}</style>
 <script src="config.js"></script><script src="supabase.js"></script></head><body>
-<h1>Who can use receipt photos</h1><div id="m"></div><div id="t"></div>
+<h1>Who can use Claude features</h1><div id="m"></div><div id="t"></div><h2 style="margin-top:28px">Suggestions and ratings</h2><div id="f"></div>
 <script>
 const cfg=window.ITEMWISE_CONFIG,sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
 const m=document.getElementById('m'),t=document.getElementById('t'),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -14,11 +14,22 @@ async function load(){
   const {data,error}=await sb.from('profiles').select('id,email,is_admin,ai_enabled,ai_monthly_cap,plaid_enabled,plaid_item_cap,created_at').order('created_at');
   const me=(data||[]).find(p=>p.id===session.user.id);
   if(error||!me||!me.is_admin){m.innerHTML='<p>This page is only for the admin account.</p>';return}
-  m.innerHTML='<p><small>Receipt reading and bank connections are off for new accounts until you turn them on here. Your Plaid free trial has a limit on total connections for everyone (shown on your Plaid dashboard), so keep each limit small. Each photo read costs you money, so the monthly limit is a safety stop.</small></p>';
-  t.innerHTML='<table><tr><th>Email</th><th>Photo reading</th><th>Per month</th><th>Bank connections</th><th>Logins allowed</th><th></th></tr>'+data.map(p=>'<tr><td>'+esc(p.email||'')+(p.is_admin?' <small>(admin)</small>':'')+'</td><td><input type="checkbox" data-id="'+p.id+'" class="on" '+(p.ai_enabled?'checked':'')+'></td><td><input type="number" min="0" max="500" value="'+p.ai_monthly_cap+'" data-id="'+p.id+'" class="cap" style="width:80px"></td><td><input type="checkbox" data-id="'+p.id+'" class="pon" '+(p.plaid_enabled?'checked':'')+'></td><td><input type="number" min="0" max="10" value="'+(p.plaid_item_cap==null?2:p.plaid_item_cap)+'" data-id="'+p.id+'" class="pcap" style="width:70px"></td><td><button data-id="'+p.id+'" class="save">Save</button></td></tr>').join('')+'</table>';
+  m.innerHTML='<p><small>Receipt reading and bank connections are off for new accounts until you turn them on here. Your Plaid free trial has a limit on total connections for everyone (shown on your Plaid dashboard), so keep each limit small. Photo reading also turns on Ask Itemwise and the Claude budget builder. Each photo read or question costs you money and counts toward the same monthly limit, which is a safety stop.</small></p>';
+  t.innerHTML='<table><tr><th>Email</th><th>Claude (photos, Ask)</th><th>Per month</th><th>Bank connections</th><th>Logins allowed</th><th></th></tr>'+data.map(p=>'<tr><td>'+esc(p.email||'')+(p.is_admin?' <small>(admin)</small>':'')+'</td><td><input type="checkbox" data-id="'+p.id+'" class="on" '+(p.ai_enabled?'checked':'')+'></td><td><input type="number" min="0" max="500" value="'+p.ai_monthly_cap+'" data-id="'+p.id+'" class="cap" style="width:80px"></td><td><input type="checkbox" data-id="'+p.id+'" class="pon" '+(p.plaid_enabled?'checked':'')+'></td><td><input type="number" min="0" max="10" value="'+(p.plaid_item_cap==null?2:p.plaid_item_cap)+'" data-id="'+p.id+'" class="pcap" style="width:70px"></td><td><button data-id="'+p.id+'" class="save">Save</button></td></tr>').join('')+'</table>';
   t.querySelectorAll('.save').forEach(b=>b.onclick=async()=>{
     const id=b.dataset.id,on=t.querySelector('.on[data-id="'+id+'"]').checked,cap=Math.max(0,Math.min(500,+t.querySelector('.cap[data-id="'+id+'"]').value||0));
     const r=await sb.from('profiles').update({ai_enabled:on,ai_monthly_cap:cap,plaid_enabled:t.querySelector('.pon[data-id="'+id+'"]').checked,plaid_item_cap:Math.max(0,Math.min(10,+t.querySelector('.pcap[data-id="'+id+'"]').value||0))}).eq('id',id);b.textContent=r.error?'Failed':'Saved'});
+  loadFb(data);
+}
+async function loadFb(people){
+  const f=document.getElementById('f'),who=id=>{const p=(people||[]).find(x=>x.id===id);return p?esc(p.email||'account'):'account'};
+  const {data,error}=await sb.from('feedback').select('user_id,item_id,kind,body,what,up,created_at').order('created_at',{ascending:false}).limit(200);
+  if(error){f.innerHTML='<p><small>Could not load suggestions.</small></p>';return}
+  const ideas=data.filter(x=>x.kind!=='rating'),rates=data.filter(x=>x.kind==='rating');
+  const up=rates.filter(x=>x.up).length,down=rates.length-up;
+  const by={};rates.forEach(x=>{const k=(x.what||'').split(':')[0]||'other';by[k]=by[k]||[0,0];by[k][x.up?0:1]++});
+  f.innerHTML=(ideas.length?'<table><tr><th>When</th><th>Who</th><th>Kind</th><th>Suggestion</th></tr>'+ideas.map(x=>'<tr><td><small>'+esc(new Date(x.created_at).toLocaleDateString())+'</small></td><td>'+who(x.user_id)+'</td><td>'+(x.kind==='bug'?'Problem':'Idea')+'</td><td>'+esc(x.body||'')+'</td></tr>').join('')+'</table>':'<p><small>No suggestions yet.</small></p>')+
+    '<p style="margin-top:16px">Ratings: <b>'+up+'</b> 👍 · <b>'+down+'</b> 👎</p>'+(rates.length?'<table><tr><th>Where</th><th>👍</th><th>👎</th></tr>'+Object.keys(by).map(k=>'<tr><td>'+esc({tip:'Home suggestion',ask:'Ask Itemwise',plan:'Quick or Claude plans',builder:'Claude budget builder'}[k]||k)+'</td><td>'+by[k][0]+'</td><td>'+by[k][1]+'</td></tr>').join('')+'</table>':'');
 }
 load();
 </script></body></html>
