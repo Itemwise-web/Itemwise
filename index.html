@@ -115,6 +115,33 @@ textarea{width:100%;min-height:110px;font-family:var(--font-mono);font-size:12.5
 .empty{border:1px dashed var(--line);border-radius:12px;padding:28px 16px;color:var(--muted);text-align:center}
 .empty .actions{justify-content:center}
 
+/* Split editor */
+.spl{display:flex;flex-direction:column;gap:12px}
+.splhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.splhead>span:first-child{display:flex;flex-direction:column}.splbig{font-size:22px;font-weight:700}
+.splbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.splfill{height:100%;background:var(--accent);border-radius:99px;transition:width .25s}.splfill.ok{background:var(--ok)}.splfill.over{background:var(--bad)}
+.splstat{font-size:14px;margin-top:-6px}.splstat.ok{color:var(--ok)}.splstat.over{color:var(--bad)}
+.splmode{align-self:flex-start}
+.splhint{margin:0}
+.splrow{display:grid;gap:8px;align-items:center}
+.splrow.q{grid-template-columns:1fr 130px 32px}
+.splrow.it{grid-template-columns:1fr auto minmax(110px,150px) 32px 32px;padding:8px 0;border-bottom:1px solid var(--line)}
+.splrow.add{grid-template-columns:1fr 120px minmax(110px,150px) auto;padding-top:4px}
+.splrow.tax{grid-template-columns:1fr 130px}
+.splnm{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}.splpr{text-align:right}
+.splamt{display:flex;align-items:center;gap:4px;font-weight:600}.splamt input{width:100%;min-width:0;text-align:right}
+.spl .x{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer;font-size:16px}
+.spl select,.spl input[type=text],.spl textarea{min-width:0;width:100%;box-sizing:border-box}
+.splmore{align-self:flex-start}
+.splfillrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.splfillrow .meta{margin-right:2px}
+.splfillrow .btn.on{background:var(--accent-soft)}
+.splbox{border:1px solid var(--line);border-radius:12px;padding:10px}
+.spllist{border-top:1px solid var(--line)}
+.spldet{display:flex;gap:10px;align-items:center;padding:6px 0 10px;border-bottom:1px solid var(--line)}.spldet input[type=text]{flex:1}
+.spltaxlink{align-self:flex-start;background:none;border:0;padding:0;font:inherit;font-size:14px}
+.splrest{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--warn-soft);border-radius:12px;padding:10px 12px;font-size:14px}.splrest select{width:auto;flex:1;min-width:120px}
+.splfoot{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px}.splopts{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+.splfoot .actions{justify-content:flex-end}
+@media (max-width:520px){.splrow.it{grid-template-columns:1fr auto 32px 32px}.splrow.it select{grid-column:1/-1;grid-row:2}.splrow.add{grid-template-columns:1fr 110px}.splrow.add select{grid-column:1}.splrow.add .btn{grid-column:2}}
 /* Receipt-style editor */
 .receipt{margin-top:14px;background:var(--paper);color:var(--paper-ink);border:1px solid var(--paper-line);border-radius:4px;padding:14px 14px 12px;font-family:var(--font-mono);font-size:13px}
 .receipt select,.receipt input[type=text],.receipt textarea{background:transparent;border-color:var(--paper-line);color:var(--paper-ink);font-family:var(--font-mono);font-size:12.5px;padding:4px 6px}
@@ -1246,12 +1273,13 @@ function openEditor(id){
   const t=find(id);if(!t||t.cents<=0)return;
   openId=id;
   if(t.split)draft={lines:t.split.lines.map(l=>({...l,id:++uid,tag:''})),tax:t.split.tax,remember:true,add:{},paste:false,pasteText:'',askNext:false};
-  else draft={lines:[],tax:0,remember:true,add:{},paste:true,pasteText:'',askNext:!matchRule(t.desc,S.rules)};
+  else draft={lines:[],tax:0,remember:true,add:{},paste:false,pasteText:'',askNext:!matchRule(t.desc,S.rules)};
   render();
 }
 function closeEditor(){openId=null;draft=null}
 function readPaste(){
   const t=find(openId),p=parseReceiptText(draft.pasteText||'');
+  if(p.items.length&&draft.lines.every(l=>l.quick))draft.lines=[];
   if(!p.items.length){toast('No lines ending in a price were found. Each item should end with an amount like 4.99.');return}
   const fb=fallbackCat(t);
   p.items.forEach(i=>draft.lines.push(newLine(i.name,i.cents,fb)));
@@ -1377,6 +1405,7 @@ function scanReceipt(files){
     if(draft!==d0||scanCtl!==ctl)return;
     const d=rcNormalize(r),lines=rcLines(d,fallbackCat(t));
     if(!lines.length){d0.scan={err:'No items could be read from that photo. Try a clearer shot, or paste the receipt text.'};render();return}
+    if(draft.lines.every(l=>l.quick))draft.lines=[];draft.mode='item';
     lines.forEach(l=>draft.lines.push(l));
     if(d.tax>0)draft.tax=d.tax;
     d0.scan=null;d0.paste=false;if(d0.photos)trayClear(d0.photos);render();
@@ -1505,7 +1534,9 @@ function addLine(){
 function addRemainder(){
   const t=find(openId),T=totals(draft.lines,draft.tax,t.cents);
   if(T.diff<=0)return;
-  draft.lines.push({id:++uid,name:'Unitemized remainder',cents:T.diff,cat:$('#rem-cat').value,taxable:false,tag:'',manual:true,remainder:true});
+  const rc=$('#rem-cat').value;
+  if(draft.mode==='cat'){const ex=draft.lines.find(l=>l.cat===rc);if(ex)ex.cents+=T.diff;else draft.lines.push({id:++uid,name:rc,cents:T.diff,cat:rc,taxable:false,tag:'',manual:true,quick:true})}
+  else draft.lines.push({id:++uid,name:'Unitemized remainder',cents:T.diff,cat:rc,taxable:false,tag:'',manual:true,remainder:true});
   render();
 }
 function saveSplit(){
@@ -1592,31 +1623,39 @@ function render(){
 }
 
 function editorHTML(t){
+  if(!draft.mode)draft.mode=draft.lines.length&&!draft.lines.every(l=>l.quick)?'item':'cat';
+  if(draft.mode==='cat'&&!draft.lines.length)draft.lines.push({id:++uid,name:fallbackCat(t),cents:t.cents,cat:fallbackCat(t),taxable:false,tag:'',manual:true,quick:true});
   const priced=priceLines(draft.lines,draft.tax),T=totals(draft.lines,draft.tax,t.cents),a=draft.add||{};
-  const rows=priced.map((l,i)=>`<div class="ln"><span class="nm">${esc(l.name)}<button class="tbtn${l.taxable?' on':''}" type="button" data-act="tog" data-i="${i}" title="Taxable: click to toggle" aria-pressed="${l.taxable?'true':'false'}">T</button>${l.tag?'<em class="tag">remembered</em>':''}</span><span class="pr">${fmt(l.cents)}</span><select data-line="${i}" aria-label="Category for ${esc(l.name)}">${catOpts(l.cat)}</select><button class="x" type="button" data-act="rmline" data-i="${i}" aria-label="Remove ${esc(l.name)}">×</button></div><div class="lnnote"><input type="text" data-lnote="${i}" maxlength="200" value="${esc(l.note||'')}" placeholder="Note for this item (optional)" aria-label="Note for ${esc(l.name)}"></div>`).join('');
-  const chips=rollup(priced).map(r=>`<span class="chip">${esc(r.cat)} ${fmt(r.cents)}</span>`).join('');
-  let status;
-  if(!draft.lines.length) status=`<div class="status warn"><span>Paste receipt text or add items. They must add up to ${fmt(t.cents)}.</span></div>`;
-  else if(T.diff===0) status=`<div class="status ok"><span>Matches the charge exactly.</span><span class="chips">${chips}</span></div>`;
-  else if(T.diff>0) status=`<div class="status warn"><span>${fmt(T.diff)} of the charge is not on the list yet.</span><span><select id="rem-cat" aria-label="Category for remainder">${catOpts(fallbackCat(t))}</select> <button class="btn small" type="button" data-act="remainder">Put the rest here</button></span></div>`;
-  else status=`<div class="status bad"><span>The list is ${fmt(-T.diff)} over the charge. Remove an item or lower the tax.</span></div>`;
-  const sample=SAMPLE_RECEIPTS[t.cents];
-  const paste=draft.paste?`<div class="pastebox"><p>Paste the text of a receipt (from an email or the store's app). Every line that ends in a price becomes an item, and a line with "tax" fills the tax.</p><textarea id="paste-text" placeholder="MILK 3.48&#10;BREAD 2.49&#10;TAX 0.55" aria-label="Receipt text">${esc(draft.pasteText||'')}</textarea><div class="foot" style="margin-top:6px"><button class="btn small primary" type="button" data-act="readpaste">Read items</button>${sample?`<button class="btn small" type="button" data-act="sample">Use a sample receipt for this charge</button>`:''}<button class="btn small ghost" type="button" data-act="togpaste">Hide</button></div></div>`
-    :`<div class="foot" style="margin-top:8px"><button class="btn small" type="button" data-act="togpaste">Paste receipt text</button></div>`;
-  let scanBlock='';
-  if(scanOK){
-    if(draft.scan==='busy')scanBlock=`<div class="status warn" role="status"><span>Reading your receipt photo. This can take up to a minute.</span><button class="btn small" type="button" data-act="scancancel">Stop</button></div>`;
-    else scanBlock=`<div class="pastebox">${trayHTML(draft.photos||(draft.photos=[]),'ed',false)}${draft.scan&&draft.scan.err?`<div class="status bad" role="alert" style="margin-top:8px"><span>${esc(draft.scan.err)}</span></div>`:''}</div>`;
+  const done=Math.max(0,Math.min(T.total,t.cents)),pct=t.cents?Math.round(done/t.cents*100):0;
+  const left=T.diff,state=!draft.lines.length?'empty':left===0?'ok':left>0?'left':'over';
+  const bar=`<div class="splbar"><div class="splfill ${state}" style="width:${state==='over'?100:pct}%"></div></div>
+    <div class="splstat ${state}" role="status">${state==='ok'?`✓ All ${fmt(t.cents)} is split`:state==='over'?`${fmt(-left)} over the charge`:state==='empty'?`${fmt(t.cents)} to split`:`${fmt(T.total)} split · <b>${fmt(left)} left</b>`}</div>`;
+  const modes=`<div class="vtabs splmode" role="group" aria-label="How to split"><button type="button" data-act="splitmode" data-v="cat" aria-pressed="${draft.mode==='cat'}">By category</button><button type="button" data-act="splitmode" data-v="item" aria-pressed="${draft.mode==='item'}">By item</button></div>`;
+  let body='';
+  if(draft.mode==='cat'){
+    body=`<p class="meta splhint">How much went to each category?</p>
+      ${draft.lines.map((l,i)=>`<div class="splrow q"><select data-qcat="${i}" aria-label="Category ${i+1}">${catOpts(l.cat)}</select><label class="splamt">$<input type="text" inputmode="decimal" data-qamt="${i}" value="${(l.cents/100).toFixed(2)}" aria-label="Amount for ${esc(l.cat)}"></label><button class="x" type="button" data-act="rmline" data-i="${i}" aria-label="Remove ${esc(l.cat)}">×</button></div>`).join('')}
+      <button class="btn small splmore" type="button" data-act="qadd">+ Add a category${left>0?` (${fmt(left)})`:''}</button>`;
+  }else{
+    const scanBusy=draft.scan==='busy',ph=draft.photos||(draft.photos=[]);
+    const fill=scanBusy?`<div class="status warn" role="status"><span>Reading your receipt photo. This can take up to a minute.</span><button class="btn small" type="button" data-act="scancancel">Stop</button></div>`
+      :`<div class="splfillrow"><span class="meta">Fill from a receipt</span>${scanOK?`<label class="btn small" for="ed-cam">📷 Take photo</label><input type="file" id="ed-cam" class="vh" accept="${scanAccept}" capture="environment" aria-label="Take a receipt photo"><label class="btn small" for="ed-pick">Choose photo</label><input type="file" id="ed-pick" class="vh" accept="${scanAccept}" multiple aria-label="Choose receipt photos">`:''}<button class="btn small${draft.paste?' on':''}" type="button" data-act="togpaste" aria-pressed="${!!draft.paste}">Paste text</button></div>
+        ${ph.length?`<div class="splbox">${trayHTML(ph,'ed',false)}</div>`:''}
+        ${draft.scan&&draft.scan.err?`<div class="status bad" role="alert"><span>${esc(draft.scan.err)}</span></div>`:''}
+        ${draft.paste?`<div class="splbox"><textarea id="paste-text" rows="4" placeholder="MILK 3.48&#10;BREAD 2.49&#10;TAX 0.55" aria-label="Receipt text">${esc(draft.pasteText||'')}</textarea><p class="meta" style="margin:4px 0 6px">Paste from an email or the store's app. Each line ending in a price becomes an item; a "tax" line fills the tax.</p><div class="actions"><button class="btn small primary" type="button" data-act="readpaste">Read items</button>${SAMPLE_RECEIPTS[t.cents]?'<button class="btn small" type="button" data-act="sample">Use a sample</button>':''}</div></div>`:''}`;
+    const rows=priced.map((l,i)=>`<div class="splrow it"><span class="splnm">${esc(l.name)}${l.tag?' <em class="tag">remembered</em>':''}${l.note?`<span class="meta">${esc(l.note)}</span>`:''}</span><span class="splpr mono">${fmt(l.cents)}</span><select data-line="${i}" aria-label="Category for ${esc(l.name)}">${catOpts(l.cat)}</select><button class="x more" type="button" data-act="lnmore" data-i="${i}" aria-expanded="${draft.openLn===i}" aria-label="More for ${esc(l.name)}">⋯</button><button class="x" type="button" data-act="rmline" data-i="${i}" aria-label="Remove ${esc(l.name)}">×</button></div>
+      ${draft.openLn===i?`<div class="spldet"><input type="text" data-lnote="${i}" maxlength="200" value="${esc(l.note||'')}" placeholder="Note for this item" aria-label="Note for ${esc(l.name)}"><label><input type="checkbox" data-act="tog" data-i="${i}"${l.taxable?' checked':''}> Taxable</label></div>`:''}`).join('');
+    const tax=(draft.tax>0||draft.showTax)?`<div class="splrow tax"><span class="splnm">Sales tax<span class="meta">Shared across taxable items</span></span><label class="splamt">$<input id="taxin" type="text" inputmode="decimal" value="${(draft.tax/100).toFixed(2)}" aria-label="Sales tax in dollars"></label></div>`:`<button class="linkbtn spltaxlink" type="button" data-act="showtax">+ Add sales tax</button>`;
+    body=`${fill}${rows?`<div class="spllist">${rows}</div>`:'<p class="meta splhint">No items yet. Fill from a receipt above, or add them one by one.</p>'}
+      <div class="splrow add"><input type="text" id="add-name" placeholder="Item name" value="${esc(a.name||'')}" aria-label="Item name"><label class="splamt">$<input type="text" inputmode="decimal" id="add-amt" placeholder="0.00" value="${esc(a.amt||'')}" aria-label="Item price"></label><select id="add-cat" aria-label="Item category">${catOpts(a.cat||fallbackCat(t))}</select><button class="btn small primary" type="button" data-act="addline">Add</button></div>
+      ${tax}`;
   }
-  return `<div class="receipt">
-    <div class="head"><span>${esc(t.desc)} · ${fd(t.date)}</span><span>${t.split?'Your split':'New split'}</span></div>
-    ${scanBlock}${paste}${rows}
-    <div class="ln"><span class="nm">Sales tax <small style="opacity:.65">shared over taxable (T) items</small></span><span class="pr"><input class="amt-in" id="taxin" type="text" inputmode="decimal" value="${(draft.tax/100).toFixed(2)}" aria-label="Sales tax in dollars"></span><span></span><span></span></div>
-    <div class="ln add"><input type="text" id="add-name" placeholder="Add an item" value="${esc(a.name||'')}" aria-label="Item name"><input class="amt-in" type="text" inputmode="decimal" id="add-amt" placeholder="0.00" value="${esc(a.amt||'')}" aria-label="Item price"><select id="add-cat" aria-label="Item category">${catOpts(a.cat||fallbackCat(t))}</select><span></span><input type="text" id="add-note" maxlength="200" placeholder="Note (optional)" value="${esc(a.note||'')}" aria-label="Item note" style="grid-column:1/-1"></div>
-    <div class="foot" style="margin-top:2px"><label><input type="checkbox" id="add-tax"${a.taxable===false?'':' checked'}> Taxable</label><button class="btn small" type="button" data-act="addline">Add item</button></div>
-    <div class="sum"><span>Items</span><span>${fmt(T.items)}</span><span>Tax</span><span>${fmt(T.tax)}</span><span class="big">Receipt total</span><span class="big">${fmt(T.total)}</span><span>Bank charge</span><span>${fmt(t.cents)}</span></div>
-    ${status}
-    <div class="foot"><label><input type="checkbox" id="remember"${draft.remember?' checked':''}> Remember my category for each item</label>${matchRule(t.desc,S.rules)?'':`<label><input type="checkbox" id="asknext"${draft.askNext?' checked':''}> Ask me to split this store next time</label>`}<span class="sp"></span><button class="btn" type="button" data-act="cancel">Cancel</button><button class="btn primary" type="button" data-act="save"${T.diff===0&&draft.lines.length?'':' disabled'}>Save split</button></div>
+  const rest=state==='left'?`<div class="splrest"><span>Put the ${fmt(left)} left in</span><select id="rem-cat" aria-label="Category for what is left">${catOpts(fallbackCat(t))}</select><button class="btn small" type="button" data-act="remainder">Add</button></div>`:'';
+  return `<div class="spl">
+    <div class="splhead"><span><b>${esc(niceName(t.desc))}</b><span class="meta">${fd(t.date)}${t.split?' · editing your split':''}</span></span><span class="splbig mono">${fmt(t.cents)}</span></div>
+    ${bar}${modes}${body}${rest}
+    <div class="splfoot"><div class="splopts"><label><input type="checkbox" id="remember"${draft.remember?' checked':''}> Remember categories for next time</label>${matchRule(t.desc,S.rules)?'':`<label><input type="checkbox" id="asknext"${draft.askNext?' checked':''}> Ask me to split this store next time</label>`}</div>
+    <div class="actions"><button class="btn" type="button" data-act="cancel">Cancel</button><button class="btn primary" type="button" data-act="save"${T.diff===0&&draft.lines.length?'':' disabled'}>Save split</button></div></div>
   </div>`;
 }
 function reviewReason(t){
@@ -3425,6 +3464,13 @@ document.addEventListener('click',e=>{
     case 'rmline':draft.lines.splice(+b.dataset.i,1);render();break;
     case 'tog':{const l=draft.lines[+b.dataset.i];l.taxable=!l.taxable;render();break}
     case 'addline':addLine();break;
+    case 'splitmode':{if(!draft)break;const v=b.dataset.v;if(v===draft.mode)break;
+      if(v==='cat'&&draft.lines.some(l=>!l.quick)){const r=rollup(priceLines(draft.lines,draft.tax));draft.lines=r.map(x=>({id:++uid,name:x.cat,cents:x.cents,cat:x.cat,taxable:false,tag:'',manual:true,quick:true}));draft.tax=0}
+      if(v==='item'){draft.lines=draft.lines.filter(l=>!(l.quick&&draft.lines.length===1&&l.cents===find(openId).cents))}
+      draft.mode=v;draft.openLn=null;render();break}
+    case 'qadd':{if(!draft)break;const t=find(openId),T=totals(draft.lines,draft.tax,t.cents),used=new Set(draft.lines.map(l=>l.cat)),c=S.cats.find(x=>!catHidden(x,tmo(t))&&!used.has(x))||fallbackCat(t);draft.lines.push({id:++uid,name:c,cents:Math.max(0,T.diff),cat:c,taxable:false,tag:'',manual:true,quick:true});render();setTimeout(()=>{const e=document.querySelector(`[data-qamt="${draft.lines.length-1}"]`);if(e){e.focus();e.select()}},30);break}
+    case 'lnmore':if(draft){const i=+b.dataset.i;draft.openLn=draft.openLn===i?null:i;render()}break;
+    case 'showtax':if(draft){draft.showTax=true;render();setTimeout(()=>{const e=$('#taxin');if(e){e.focus();e.select()}},30)}break;
     case 'remainder':addRemainder();break;
     case 'rcstop':if(rcCtl)rcCtl.abort();break;
     case 'plopen':plOpen();break;
@@ -3703,6 +3749,8 @@ document.addEventListener('input',e=>{
   else if(id==='paste-text')draft.pasteText=e.target.value;
 });
 document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&draft&&(e.target.id==='add-name'||e.target.id==='add-amt')){e.preventDefault();addLine();setTimeout(()=>{const n=$('#add-name');if(n)n.focus()},30);return}
+  if(e.key==='Enter'&&draft&&e.target.dataset&&e.target.dataset.qamt!==undefined){e.preventDefault();e.target.blur();return}
   if(e.key==='Escape'&&editB!==null){editB=null;render()}
   if(e.key==='Enter'&&e.target.id==='ren-in'){e.preventDefault();const bt=document.querySelector('[data-act="rensave"]');if(bt)bt.click()}
   if(e.key==='Escape'&&e.target.id==='ren-in'){renaming=null;render()}
@@ -3787,6 +3835,8 @@ document.addEventListener('change',e=>{
   if(id==='add-tax'&&draft){draft.add=draft.add||{};draft.add.taxable=el.checked;return}
   if(id==='remember'&&draft){draft.remember=el.checked;return}
   if(id==='asknext'&&draft){draft.askNext=el.checked;return}
+  if(d.qamt!==undefined&&draft){const l=draft.lines[+d.qamt],c=parseMoney(el.value);if(l){if(c>=0)l.cents=c;else toast('Enter an amount like 6.00.')}render();return}
+  if(d.qcat!==undefined&&draft){const l=draft.lines[+d.qcat];if(l){l.cat=el.value;l.name=el.value}render();return}
   if(id==='taxin'&&draft){const c=parseMoney(el.value);if(!(c>=0)){toast('Enter tax as a dollar amount, like 7.21.');render();return}draft.tax=c;render();return}
   if(d.actcat){const t=find(+d.actcat);if(t&&el.value){const snap=snapshot();Object.assign(t,{allocations:[{cat:el.value,cents:t.cents}],status:'done',manual:true,split:null});commit();toast(`${niceName(t.desc)} filed under ${el.value}.`,snap)}return}
   if(d.inc!==undefined){const v=parseMoney(el.value);if(!Number.isNaN(v)&&v>=0)ownPlan(curMonth).income[+d.inc].cents=v;editInc=null;commit();return}
