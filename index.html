@@ -458,6 +458,10 @@ button.crow:hover,button.crow.sel{background:var(--accent-soft)}
 .thumb .x{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:22px;padding:0;cursor:pointer}
 .linkbtn{color:var(--accent);text-decoration:underline;cursor:pointer}
 @media (max-width:760px){.tabs a{padding-left:8px;padding-right:8px}}
+.tabs a .ti{width:20px;height:20px;flex:none}
+@media (max-width:680px){.tabs a{flex:1 1 0;flex-direction:column;gap:2px;padding:7px 2px 6px;font-size:11px;min-width:52px}.tabs a .ti{width:23px;height:23px}.tabs a .count{position:absolute;top:3px;left:calc(50% + 6px);margin:0}}
+.sheeth{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.sheeth h3{margin:0}
+.asksheet{max-height:85vh;overflow-y:auto}
 
 .plrow{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
 .plrh{display:flex;align-items:center;gap:6px;margin-bottom:6px}.plrh b{margin-right:auto}
@@ -502,7 +506,7 @@ details.askrules{margin:10px 0}details.askrules>summary{cursor:pointer;color:var
   <main id="view"></main>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<button id="fab" class="fab" type="button" data-act="fab" aria-label="Quick add: a charge, income or an import">+</button>
+<button id="fab" class="fab" type="button" data-act="fab" aria-label="Quick add: scan a receipt, ask Itemwise, add a charge or import">+</button>
 
 <script id="logic">
 const sum=a=>a.reduce((x,y)=>x+y,0);
@@ -1556,7 +1560,9 @@ function renderStrip(){
     <div class="cell"><span class="lbl">In budgets</span><b>${fmt(st.inBudgets)}</b><small>of ${fmt(budgeted)} budgeted</small></div>
     ${st.pending?`<a class="cell attn" href="#review" aria-label="Needs review: ${fmt(st.unalloc)}, ${st.pending} purchases. Open Review"><span class="lbl">Needs review</span><b>${fmt(st.unalloc)}</b><small>${st.pending} purchase${st.pending===1?'':'s'}</small></a>`:`<div class="cell"><span class="lbl">Needs review</span><b>${fmt(st.unalloc)}</b><small>All clear</small></div>`}`;
 }
-const TAB_LABELS={overview:'Home',budgets:'Budgets',activity:'Transactions',data:'Data',scan:'Scan',more:'More'};
+const TAB_LABELS={overview:'Home',budgets:'Budget',activity:'Spend',data:'Data',scan:'Scan',more:'More'};
+const TAB_ICONS={overview:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',budgets:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/>',activity:'<path d="M4 6h16M4 12h16M4 18h10"/>',data:'<path d="M5 20V11M12 20V5M19 20v-7"/>',scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 12h8"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
+const tabIcon=k=>TAB_ICONS[k]?`<svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICONS[k]}</svg>`:'';
 const MORE_TABS=['accounts','import','rules'],MORE_LABELS={accounts:'Accounts',import:'Import',rules:'Rules'};
 const BAR_N=4;
 const TAB_DESC={scan:'Snap a receipt and Claude splits it into items.',more:'Accounts, Import and Rules.',overview:'What is left to spend this month, plus your dashboards.',budgets:'Plans, income, goals and spending by category.',activity:'Every charge, with the ones that need a decision at the top.',import:'Bring in a bank file, and back up or restore your data.',accounts:'Bank, savings, investment and debt balances.',rules:'Which stores file themselves.',data:'Reads on your spending by month and by week.'};
@@ -1571,11 +1577,12 @@ function tabCfg(){
 /* Every tab you keep shows, in your order. Hide the ones you do not use in Budgets, Edit boxes, categories and tabs. */
 function renderTabs(){
   const n=lookCount(),{order,hidden}=tabCfg(),vis=order.filter(k=>!hidden.includes(k));
-  let h=vis.map(k=>`<a href="#${k}"${k===view||(k==='more'&&MORE_TABS.includes(view))?' aria-current="page"':''}>${TAB_LABELS[k]}${k==='activity'&&n?`<span class="count">${n}</span>`:''}</a>`).join('');
+  let h=vis.map(k=>`<a href="#${k}"${k===view||(k==='more'&&MORE_TABS.includes(view))?' aria-current="page"':''}>${tabIcon(k)}<span class="tl">${TAB_LABELS[k]}</span>${k==='activity'&&n?`<span class="count">${n}</span>`:''}</a>`).join('');
   $('#tabs').innerHTML=h;
   const hb=$('#howbtn');if(hb&&window.ITEMWISE_CONFIG)hb.style.display='none';
 }
 function render(){
+  if(sheetOpen&&sheetMode==='ask')setTimeout(sheetRefresh,0);
   _actM=null;_actS=null;ensureMonth();renderNotice();renderMonthbar();renderTally();renderStrip();renderTabs();
   const fn={overview:viewOverview,accounts:viewAccounts,review:viewReview,budgets:viewBudgets,activity:viewActivity,import:viewImport,rules:viewRules,data:viewData,scan:viewScan,more:viewMore}[view]||viewReview;
   panelExtra=null;if(view!=='budgets'){yearOpen=false;goalPanel=null}if(view!=='data'&&pl){if(pl.ctl)pl.ctl.abort();pl=null}
@@ -1617,14 +1624,14 @@ function reviewReason(t){
   if(t.cents<0)return `${fd(t.date)} · Money back. Choose which budget it returns to.`;
   if(t.cents>0&&isP2P(t.desc))return `${fd(t.date)} · Venmo, Cash App and Zelle could be you paying someone or splitting a bill, so Itemwise asks every time.`;
   if(!r)return `${fd(t.date)} · New merchant. Choose a category once and Itemwise can remember it.`;
-  if(r.mode==='askall')return `${fd(t.date)} · ${esc(r.pattern)} sells fuel and other things, so every charge asks. Pick Gas or ${esc(r.cat)}, or split with a receipt.`;
+  if(r.mode==='askall')return `${fd(t.date)} · ${esc(r.pattern)} sells fuel and other things, so every charge asks. Pick Gas or ${esc(r.cat)}, or split the charge.`;
   return `${fd(t.date)} · ${esc(r.pattern)} sells mixed categories and this is over your ${fmt(S.cfg.threshold)} limit.`;
 }
 function cardHTML(t){
   const open=false,r=matchRule(t.desc,S.rules),def=(r&&r.cat&&S.cats.includes(r.cat))?r.cat:neutralCat();
   const remember=(!r&&t.cents>0&&!isP2P(t.desc))?`<div class="remember"><label class="field"><input type="checkbox" id="rem-${t.id}" checked> Remember: always file charges containing</label><input type="text" id="pat-${t.id}" value="${esc(merchantKey(t.desc))}" aria-label="Text to remember"><span>under the category chosen above</span></div>`:'';
   return `<article class="card"><div class="card-top"><div><h3 title="${esc(t.desc)}">${esc(niceName(t.desc))}</h3><p class="meta">${reviewReason(t)}</p><p class="raw" title="${esc(t.desc)}">${esc(t.desc)}</p></div><div class="amt${t.cents<0?' neg':''}">${fmt(t.cents)}</div></div>
-   ${open?editorHTML(t):`<div class="actions"><label>Put it all in <select id="q-${t.id}">${catOpts(def)}</select></label><button class="btn" type="button" data-act="assign" data-id="${t.id}">Assign all</button>${(r&&r.gas&&t.cents>0&&S.cats.includes('Fuel')&&def!=='Fuel')?`<button class="btn" type="button" data-act="assigncat" data-id="${t.id}" data-cat="Gas">It was gas</button>`:''}<button class="btn small ghost" type="button" data-act="dismiss" data-id="${t.id}" title="Take this out of Itemwise. It stays out if you import the same file again.">Remove</button><span class="sp"></span>${t.cents>0?`<button class="btn primary" type="button" data-act="open" data-id="${t.id}">Split with a receipt</button>`:''}</div>${remember}`}</article>`;
+   ${open?editorHTML(t):`<div class="actions"><label>Put it all in <select id="q-${t.id}">${catOpts(def)}</select></label><button class="btn" type="button" data-act="assign" data-id="${t.id}">Assign all</button>${(r&&r.gas&&t.cents>0&&S.cats.includes('Fuel')&&def!=='Fuel')?`<button class="btn" type="button" data-act="assigncat" data-id="${t.id}" data-cat="Gas">It was gas</button>`:''}<button class="btn small ghost" type="button" data-act="dismiss" data-id="${t.id}" title="Take this out of Itemwise. It stays out if you import the same file again.">Remove</button><span class="sp"></span>${t.cents>0?`<button class="btn primary" type="button" data-act="open" data-id="${t.id}">Split charge</button>`:''}</div>${remember}`}</article>`;
 }
 function viewReview(inline){
   const items=S.txs.filter(t=>t.status==='review').sort(byDate),st=stats();
@@ -2225,7 +2232,7 @@ function analysisHTML(){
   const mer={};S.txs.forEach(t=>{if(!last3.includes(tmo(t))||t.cents<=0||t.status==='transfer'||t.status==='credit')return;const amt=t.cents-savedPart(t);if(amt<=0)return;const n=niceName(t.desc);(mer[n]=mer[n]||{n,c:0,v:0});mer[n].c++;mer[n].v+=amt});
   const top=Object.values(mer).sort((x,y)=>y.v-x.v).slice(0,8);
   const span=last3.length===1?monthLabel(last3[0]):`${monthShort(last3[0])} to ${monthShort(last3[last3.length-1])}`;
-  const tr=(()=>{const keep=curMonth;curMonth=todayKey;const h=trendsHTML();curMonth=keep;return h})();
+  const tr='';
   const upMs=months().filter(m=>m>=ds&&m<=todayKey),ups=[];S.cats.filter(isSubCat).forEach(c=>{const u=subUps(c,upMs);Object.keys(u).forEach(m=>u[m].forEach(x=>ups.push({c:x.n,from:x.from,to:x.to,when:m})))});
   const upHTML=ups.length?`<section class="card" style="margin-bottom:16px"><h3>Price increases</h3><p class="meta" style="margin:4px 0 6px">Subscriptions that cost more than the month before.</p>${ups.map(x=>`<div class="incrow"><span><b>${esc(x.c)}</b> <span class="meta">${fmt(x.from)} → ${fmt(x.to)} in ${esc(monthShort(x.when))}</span></span><span class="pup">▲ ${fmt(x.to-x.from)}</span></div>`).join('')}</section>`:'';
   if(!done.length)return fHTML+wHTML+dHTML+`<section class="card" style="margin-bottom:16px"><h3>More reads after your first full month</h3><p class="meta" style="margin:4px 0 0">Once a full month of charges is in, this shows how your spending changes, where you run over plan, and your biggest stores.</p></section>`;
@@ -2508,6 +2515,7 @@ function plAIHTML(){
     <div class="actions" style="margin-top:12px"><button class="btn primary" type="button" data-act="plairun">Build my budget</button><button class="btn" type="button" data-act="plaiquick">Quick plans instead</button></div>`;
 }
 /* answers are saved as they are typed, so a redraw never loses or overwrites them */
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='ask-q')askDraft=e.target.value});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='ask-q'){e.preventDefault();askRun(e.target.value)}if(e.key==='Enter'&&e.target&&e.target.id==='air-note'){e.preventDefault();const b=document.querySelector('[data-act=airulenote]');if(b)b.click()}});
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const id=e.target&&e.target.id||'';if(pl&&/^pl-/.test(id)){plSync();plAISync();plRecUpdate()}},true));
 
@@ -2637,19 +2645,18 @@ function askApply(i){
   const snap=snapshot();list.forEach(x=>{ownPlan(x.m).budgets[x.c]=x.v;x.done=true});commit();
   toast(list.length===1?`${list[0].c} set to ${fmt(list[0].v)} for ${monthLabel(list[0].m)}.`:`${list.length} changes made.`,snap);
 }
-function askHTML(){
-  if(!PREVIEW||!plAI)return '';
+function askBody(){
   let out='';
   if(ask&&ask.busy)out=`<div class="status warn" role="status"><span>Claude is looking at your budget…</span><button class="btn small" type="button" data-act="askstop">Stop</button></div>`;
   else if(ask&&ask.err)out=`<div class="status bad" role="alert"><span>${esc(ask.err)}</span></div>`;
   else if(ask&&ask.answer!==undefined)out=`<div class="askans"><div class="meta">You asked: ${esc(ask.q)}</div><p style="margin:6px 0 8px;white-space:pre-line">${esc(ask.answer)}</p>
     ${ask.ch.length?`<div class="iws-lbl">Suggested changes</div>${ask.ch.map((x,i)=>`<div class="plch"><span><b>${esc(x.c)}</b> · ${esc(monthShort(x.m))}<span class="meta">${fmt(x.from)} → ${fmt(x.v)}${x.why?` · ${esc(x.why)}`:''}</span></span>${x.done?'<span class="meta">Done</span>':`<button class="btn small" type="button" data-act="askapply" data-i="${i}">Apply</button>`}</div>`).join('')}${ask.ch.filter(x=>!x.done).length>1?'<div class="actions" style="margin-top:6px"><button class="btn small ghost" type="button" data-act="askapply" data-i="all">Apply all</button></div>':''}`:''}
     <div style="margin-top:8px">${rateHTML('ask:'+ask.id)}</div></div>`;
-  return `<section class="card askcard"><h3>Ask Itemwise</h3><p class="meta" style="margin:4px 0 8px">Ask about your spending. Claude answers from a summary of your budget, and any change waits for you to approve it.</p>
+  return `<div class="askcard"><p class="meta" style="margin:0 0 8px">Claude answers from a summary of your budget. Any change waits for your OK.</p>
     <div class="glpre" style="margin:0 0 8px">${ASK_CHIPS.map(q=>`<button type="button" data-act="askchip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
-    <div class="askrow"><input type="text" id="ask-q" maxlength="400" placeholder="Ask anything about your budget" aria-label="Your question" value="${esc(ask&&ask.q||'')}"><button class="btn primary" type="button" data-act="askgo"${ask&&ask.busy?' disabled':''}>Ask</button></div>
+    <div class="askrow"><input type="text" id="ask-q" maxlength="400" placeholder="Ask anything about your budget" aria-label="Your question" value="${esc(askDraft||(ask&&ask.q)||'')}"><button class="btn primary" type="button" data-act="askgo"${ask&&ask.busy?' disabled':''}>Ask</button></div>
     ${out}
-    <details class="askrules"${S.aiRules&&S.aiRules.length?'':''}><summary>Your rules (${aiRules().length})</summary>${rulesHTML()}</details></section>`;
+    <details class="askrules"><summary>Your rules (${aiRules().length})</summary>${rulesHTML()}</details></div>`;
 }
 function plannerCard(){
   if(!PLANNER)return '';
@@ -2686,7 +2693,7 @@ function plannerHTML(){
     ${pl.err?`<div class="status bad" role="alert" style="margin-top:8px"><span>${esc(pl.err)}</span></div>`:''}
     <div class="actions" style="margin-top:12px"><button class="btn primary" type="button" data-act="plrun">Build my plans</button><button class="btn" type="button" data-act="panelclose">Cancel</button></div>`;
 }
-function viewData(){if(pl)panelExtra=pl.mode==='ai'?{key:'plai'+(pl.ai?'r':pl.busy?'b':''),title:pl.ai?'Your budget':'Build my budget',html:plAIHTML()}:{key:'planner'+(pl.res?'r':pl.busy?'b':''),title:pl.res?'Your plans':'Quick plans',html:plannerHTML()};return plannerCard()+askHTML()+analysisHTML()}
+function viewData(){if(pl)panelExtra=pl.mode==='ai'?{key:'plai'+(pl.ai?'r':pl.busy?'b':''),title:pl.ai?'Your budget':'Build my budget',html:plAIHTML()}:{key:'planner'+(pl.res?'r':pl.busy?'b':''),title:pl.res?'Your plans':'Quick plans',html:plannerHTML()};return plannerCard()+analysisHTML()}
 /* Things worth a notification, each sent once. The website shows them when you have turned notifications on. */
 function notifyScan(){
   if(typeof window.iwNotify!=='function'||tourDemo||S.demo)return;
@@ -2988,7 +2995,7 @@ const TOUR=[
  {n:'Price increases',tab:'budgets',go:()=>{const c=tourCat('subs');if(c){openCats=new Set([c]);histMode='table';histOpen=null}},t:'Subscriptions that cost more',b:`<p>Sam's streaming service went up this month, so it is marked <b>▲ up</b> in the history. Itemwise compares each subscription with its own price the month before.</p>`},
  {n:'Goals',tab:'budgets',go:()=>{openCats=new Set()},t:'Goals and planning ahead',b:`<ul><li>Sam is saving toward a goal with a date. Itemwise shows how much to put away each month and whether Sam is on track. Tap <b>New goal</b> for a house, a car or a trip.</li><li><b>Plan the year</b> suggests yearly savings goals from past months. It offers itself around New Year and when income changes, and can be paused.</li><li>Tap › past this month to <b>plan ahead</b> up to 12 months.</li></ul>`},
  {n:'Add (+)',tab:'overview',spot:'#fab',pos:'top',t:'The + button adds anything, fast',b:`<p>The round <b>+</b> button, bottom right, is on every screen: add a charge that isn't in the bank yet, log income that arrived, or jump to importing.</p>`},
- {n:'Transactions',tab:'activity',t:'Transactions: find and fix',b:`<ul><li>Search, filter with <b>Show</b>, and fix any category.</li><li><b>Add a description</b> with the ⋯ menu, like Sam's “Friday pizza night”.</li><li><b>Pending charges:</b> add one by hand with “Hasn't posted yet” and it matches when the bank posts it.</li><li><b>Credit card payments</b> are spotted as transfers and left out of spending, so nothing counts twice.</li><li>In the first 3 days of a month, late charges can still count toward last month, using the <b>Settling</b> card on Budgets.</li></ul>`},
+ {n:'Spend',tab:'activity',t:'Spend: find and fix',b:`<ul><li>Search, filter with <b>Show</b>, and fix any category.</li><li><b>Add a description</b> with the ⋯ menu, like Sam's “Friday pizza night”.</li><li><b>Pending charges:</b> add one by hand with “Hasn't posted yet” and it matches when the bank posts it.</li><li><b>Credit card payments</b> are spotted as transfers and left out of spending, so nothing counts twice.</li><li>In the first 3 days of a month, late charges can still count toward last month, using the <b>Settling</b> card on Budgets.</li></ul>`},
  {n:'Review',tab:'activity',t:'Review: one card at a time',b:`<ul><li>Charges Itemwise can't file on its own wait in Review. Sam has a couple.</li><li>The suggested categories come from Sam's own history: the same store before, stores with similar names, and charges of a similar size.</li><li>Tick <b>Remember this store</b> and the next one files itself.</li></ul>`},
  {n:'Splits',tab:'activity',t:'Split a charge by item',b:`<ul><li>Sam's MegaMart trip is split between groceries and household supplies, item by item. Tax is shared fairly.</li><li>Paste the receipt text and Itemwise lists the items for you. Each item can have its own note.</li></ul>`},
  {n:'Money in',tab:'activity',t:'Money in',b:`<ul><li>Sam's paychecks are matched to income lines as they arrive.</li><li>A refund or a Venmo or Zelle deposit can go back into a category, or count as extra money to spend.</li><li>Transfers between Sam's own accounts are left out.</li></ul>`},
@@ -3205,25 +3212,28 @@ function rvCardHTML(t,n){
   const rk=rvRank(t).slice(0,3),sug=rk.map(x=>x.c),gas=(r&&r.gas&&t.cents>0&&S.cats.includes('Fuel')&&!sug.includes('Fuel'));
   const chips=rk.map(x=>`<button class="btn rvchip" type="button" data-act="assigncat" data-id="${t.id}" data-cat="${esc(x.c)}"${x.why?` title="${esc(x.why)}"`:''}>${esc(x.c)}</button>`).join('')+(gas?`<button class="btn rvchip" type="button" data-act="assigncat" data-id="${t.id}" data-cat="Gas">It was gas</button>`:'');
   return `<article class="card rvcard" aria-label="Charge to sort"><p class="rvcount">${n} left to sort</p><div class="rvhead"><div><h3 title="${esc(t.desc)}">${esc(niceName(t.desc))}</h3><p class="meta">${reviewReason(t)}</p><p class="raw" title="${esc(t.desc)}">${esc(t.desc)}</p></div><div class="amt${t.cents<0?' neg':''}">${fmt(t.cents)}</div></div>
-   ${open?editorHTML(t):`<p class="rvq">Where did this go?</p><div class="rvchips">${chips}</div>${rk[0]&&rk[0].why&&!/^One of/.test(rk[0].why)?`<p class="meta rvwhy">Top pick: ${esc(rk[0].why)}</p>`:''}<label class="rvnote"><span>Description <em>(optional)</em></span><input type="text" id="rvn-${t.id}" maxlength="200" value="${esc(t.note||'')}" placeholder="What was it? Dog food, a birthday gift…" autocomplete="off"></label><div class="actions"><label>Another category <select id="q-${t.id}">${catOpts(def)}</select></label><button class="btn" type="button" data-act="assign" data-id="${t.id}">Assign</button></div>${remember}<div class="actions rvfoot">${t.cents>0?`<button class="btn small" type="button" data-act="open" data-id="${t.id}">Split with a receipt</button>`:''}${n>1?`<button class="btn small ghost" type="button" data-act="rvskip" data-id="${t.id}">Skip for now</button>`:''}<span class="sp"></span><button class="btn small ghost" type="button" data-act="dismiss" data-id="${t.id}" title="Take this out of Itemwise. It stays out if you import the same file again.">Remove</button></div>`}</article>`;
+   ${open?editorHTML(t):`<p class="rvq">Where did this go?</p><div class="rvchips">${chips}</div>${rk[0]&&rk[0].why&&!/^One of/.test(rk[0].why)?`<p class="meta rvwhy">Top pick: ${esc(rk[0].why)}</p>`:''}<label class="rvnote"><span>Description <em>(optional)</em></span><input type="text" id="rvn-${t.id}" maxlength="200" value="${esc(t.note||'')}" placeholder="What was it? Dog food, a birthday gift…" autocomplete="off"></label><div class="actions"><label>Another category <select id="q-${t.id}">${catOpts(def)}</select></label><button class="btn" type="button" data-act="assign" data-id="${t.id}">Assign</button></div>${remember}<div class="actions rvfoot">${t.cents>0?`<button class="btn small" type="button" data-act="open" data-id="${t.id}">Split charge</button>`:''}${n>1?`<button class="btn small ghost" type="button" data-act="rvskip" data-id="${t.id}">Skip for now</button>`:''}<span class="sp"></span><button class="btn small ghost" type="button" data-act="dismiss" data-id="${t.id}" title="Take this out of Itemwise. It stays out if you import the same file again.">Remove</button></div>`}</article>`;
 }
+let sheetMode='menu',askDraft='';
 function sheetHTML(){
-  const incs=(planFor(curMonth).income||[]),n=lookCount();
-  const incBtns=incs.length?incs.slice(0,3).map((i,k)=>`<button class="sbtn" type="button" data-act="sheetgo" data-to="income" data-i="${k}"><b>Log ${esc(i.name)} received</b><span>Record a paycheck or deposit</span></button>`).join(''):`<button class="sbtn" type="button" data-act="sheetgo" data-to="setupinc"><b>Add your income</b><span>So the plan knows what there is to give a job</span></button>`;
+  if(sheetMode==='ask')return `<div class="sheetp asksheet" data-act="sheetnoop" role="dialog" aria-modal="true" aria-label="Ask Itemwise"><div class="sheeth"><h3>Ask Itemwise</h3><button class="btn small" type="button" data-act="sheetclose">Close</button></div>${askBody()}</div>`;
+  const n=lookCount();
   return `<div class="sheetp" data-act="sheetnoop" role="dialog" aria-modal="true" aria-label="Quick add"><h3>Quick add</h3>
-   <button class="sbtn" type="button" data-act="sheetgo" data-to="add"><b>Add a charge</b><span>Cash, or anything not in your bank yet</span></button>
-   ${incBtns}
-   <button class="sbtn" type="button" data-act="sheetgo" data-to="import"><b>Import a bank file</b><span>Bring in a CSV from your bank</span></button>
+   ${scanOK?`<button class="sbtn" type="button" data-act="sheetgo" data-to="scan"><b>📷 Scan a receipt</b><span>Snap it and Claude splits it into items</span></button>`:''}
+   ${plAI?`<button class="sbtn" type="button" data-act="sheetgo" data-to="ask"><b>💬 Ask Itemwise</b><span>Where to cut, plan for something, why a month ran high</span></button>`:''}
+   <button class="sbtn" type="button" data-act="sheetgo" data-to="add"><b>＋ Add a charge</b><span>Cash, or anything not in your bank yet</span></button>
+   <button class="sbtn" type="button" data-act="sheetgo" data-to="import"><b>⇪ Import a bank file</b><span>Bring in a CSV from your bank</span></button>
    ${n?`<button class="sbtn" type="button" data-act="sheetgo" data-to="review"><b>Sort ${n} charge${n===1?'':'s'}</b><span>Go to the ones waiting for a decision</span></button>`:''}
    <button class="btn" type="button" data-act="sheetclose" style="width:100%;margin-top:2px">Close</button></div>`;
 }
-function sheetOpenF(){
+function sheetRefresh(){const w=$('#sheet');if(!w||!sheetOpen)return;const p=w.querySelector('.sheetp'),sc=p?p.scrollTop:0,a=document.activeElement,fid=a&&a.id;w.innerHTML=sheetHTML();const q=w.querySelector('.sheetp');if(q)q.scrollTop=sc;if(fid){const e=document.getElementById(fid);if(e)e.focus({preventScroll:true})}}
+function sheetOpenF(mode){
   if(sheetOpen||wrapSt)return;
-  sheetOpen=true;sheetPrev=document.activeElement;
+  sheetMode=mode||'menu';sheetOpen=true;sheetPrev=document.activeElement;
   const w=document.createElement('div');w.id='sheet';w.className='sheetbg';w.setAttribute('data-act','sheetclose');
   w.innerHTML=sheetHTML();
   document.body.appendChild(w);document.body.style.overflow='hidden';
-  const f=w.querySelector('.sbtn');if(f)f.focus({preventScroll:true});
+  const f=w.querySelector(sheetMode==='ask'?'#ask-q':'.sbtn');if(f)f.focus({preventScroll:true});
 }
 function sheetClose(quiet){
   if(!sheetOpen)return;
@@ -3393,6 +3403,8 @@ document.addEventListener('click',e=>{
     case 'tourskip':tourClose();break;
     case 'sheetclose':sheetClose();break;
     case 'sheetgo':{const to=b.dataset.to;sheetClose(true);
+      if(to==='ask'){sheetOpenF('ask');break}
+      if(to==='scan'){goView('scan');break}
       if(to==='add'){addOpen=true;goView('activity');setTimeout(()=>{const d=$('#af-desc');if(d)d.focus()},60)}
       else if(to==='income'){showInc=true;logInc=+b.dataset.i;editInc=null;goView('budgets');setTimeout(()=>{const i=$('#recamt');if(i){i.focus();i.select()}},60)}
       else if(to==='setupinc'){showInc=true;goView('budgets')}
@@ -3424,7 +3436,7 @@ document.addEventListener('click',e=>{
     case 'fbsend':{const e=$('#fb-text'),v=e&&e.value.trim();if(!v){fbMsg='Type your idea first.';render();break}fbAdd({kind:S.fbKind==='bug'?'bug':'idea',text:v.slice(0,1000)});fbMsg=(fbDb||window.iwSendFeedback)&&navigator.onLine!==false?'Thanks! Your suggestion was sent.':'Thanks! Saved, and it will be sent when you are connected.';render();break}
     case 'tipapply':tipApply(b.dataset.k);break;
     case 'tipno':tipNo(b.dataset.k);break;
-    case 'askchip':{const e=$('#ask-q');if(e)e.value=b.dataset.q;askRun(b.dataset.q);break}
+    case 'askchip':{const e=$('#ask-q');if(e)e.value=b.dataset.q;askDraft=b.dataset.q;askRun(b.dataset.q);break}
     case 'askgo':askRun(($('#ask-q')||{}).value);break;
     case 'askstop':if(ask&&ask.ctl)ask.ctl.abort();ask=null;render();break;
     case 'askapply':if(ask&&ask.ch)askApply(b.dataset.i);break;
