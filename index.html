@@ -486,6 +486,16 @@ button.crow:hover,button.crow.sel{background:var(--accent-soft)}
 .linkbtn{color:var(--accent);text-decoration:underline;cursor:pointer}
 @media (max-width:760px){.tabs a{padding-left:8px;padding-right:8px}}
 .tabs a .ti{width:20px;height:20px;flex:none}
+.gline{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
+details.cdesc{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 12px}details.cdesc>summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}.cdescb{font-size:14px;color:var(--muted)}.cdescb p{margin:8px 0 0}
+details.ii{display:inline}details.ii>summary{display:inline;list-style:none;cursor:pointer;color:var(--accent);font-weight:600;padding:0 2px}details.ii>summary::-webkit-details-marker{display:none}
+details.ii[open]>summary{opacity:.6}details.ii .iibody{display:block;margin-top:4px;color:var(--muted);font-weight:400}
+.introbox{display:flex;gap:10px;align-items:flex-start;background:var(--accent-soft);border-radius:12px;padding:10px 12px;margin:0 0 14px;font-size:14px}.introbox>div{flex:1}
+.introbox .x{border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer;padding:0 4px;line-height:1}
+.introi{display:flex;justify-content:flex-end;height:0;position:relative;z-index:2}.introi .ib{margin-top:-6px;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--accent);cursor:pointer;font-weight:700}
+.privlink{background:none;border:0;padding:0;font:inherit;font-size:13px;cursor:pointer}
+.privlist{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--muted)}.privlist li{margin:4px 0}
+#tag:not(.warn){display:none}#tag.warn{display:inline-block;background:var(--warn-soft);color:var(--warn);border-radius:999px;padding:4px 10px;font-size:13px}
 @media (max-width:680px){.tabs{box-shadow:0 45px 0 var(--surface),0 90px 0 var(--surface),0 135px 0 var(--surface)}}
 @media (max-width:680px){.tabs a{flex:1 1 0;flex-direction:column;gap:2px;padding:7px 2px 6px;font-size:11px;min-width:52px}.tabs a .ti{width:23px;height:23px}.tabs a .count{position:absolute;top:3px;left:calc(50% + 6px);margin:0}}
 .sheeth{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.sheeth h3{margin:0}
@@ -538,6 +548,15 @@ details.askrules{margin:10px 0}details.askrules>summary{cursor:pointer;color:var
 
 <script id="logic">
 const sum=a=>a.reduce((x,y)=>x+y,0);
+/* a short line with the longer explanation one tap away */
+const more=(long)=>`<details class="ii"><summary aria-label="More about this">ⓘ</summary><span class="iibody">${long}</span></details>`;
+/* page intros: shown until you close them, then one tap away */
+function intro(k,html){
+  const seen=(S.introSeen||{})[k];
+  if(seen)return `<div class="introi"><button type="button" class="ib" data-act="introshow" data-k="${k}" aria-label="How this page works">ⓘ</button></div>`;
+  return `<div class="introbox"><div>${html}</div><button type="button" class="x" data-act="introhide" data-k="${k}" aria-label="Hide this">×</button></div>`;
+}
+const privLink=()=>`<button type="button" class="linkbtn privlink" data-act="gopriv">ⓘ Privacy &amp; AI</button>`;
 const CATS0=['Giving', 'Savings', 'Mortgage/Rent', 'Home Maintenance', 'Household Supplies', 'Electricity', 'Natural Gas', 'Water & Sewer', 'Trash', 'Internet', 'Cell Phone', 'TV & Cable', 'Personal Subscriptions', 'Household Subscriptions', 'Grocery', 'Restaurants', 'Fuel', 'Car Maintenance', 'Car Payment', 'Insurance', 'Medicine', 'Doctor Visits', 'Fun', 'Clothing', 'Personal Care', 'Other'];
 const fmt=c=>{const a=Math.abs(c);const s='$'+(a/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});return c<0?'−'+s:s};
 const fd=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
@@ -990,7 +1009,7 @@ const daysIn=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
 const monthShort=m=>new Date(m+'-01T12:00:00Z').toLocaleDateString('en-US',{month:'short',timeZone:'UTC'});
 const todayISO=todayKey+'-'+String(today.getDate()).padStart(2,'0');
 let addOpen=false,noteId=null,addF={date:todayISO,desc:'',amt:'',type:'out',cat:'',note:'',pend:false};
-let editRow=null,gDelAsk=null,renaming=null,expandedG=new Set(),collapsedG=new Set(),bankDel=null,editAcct=null,holdOpen=null,dashEdit=false,goalEdit=null,yearOpen=false,yearY=0,goalPanel=null,editInc=null,logInc=null,dispAsk=null,dispEdit=false,dsplit=null,arrange=false,delAsk=null,showInc=false,colG=new Set(),openCats=new Set();
+let editRow=null,gDelAsk=null,renaming=null,expandedG=new Set(),collapsedG=new Set(),bankDel=null,editAcct=null,holdOpen=null,dashEdit=false,goalEdit=null,yearOpen=false,yearY=0,goalPanel=null,editInc=null,logInc=null,dispAsk=null,dispEdit=false,dsplit=null,arrange=false,delAsk=null,showInc=false,colG=new Set(),catDescOpen=null,openCats=new Set();
 let editB=null,showEmpty=false,showTbl=false,actFilter='all',menuId=null,lcData=null,lcPin=null,wsel=null,wdrill=null;
 let histOpen=null,settleOpen=false,view='activity',openId=null,draft=null,curMonth=null,imp=null,qText='',actAll=false,panelExtra=null,delId=null,wipe=false,backupText='',toastTimer=null,uid=0;
 const $=s=>document.querySelector(s);
@@ -1301,8 +1320,8 @@ let scanAI=null,scanOK=false,scanAccept='image/jpeg,image/png,image/webp,image/g
 const SCAN_ERR={
   not_approved:'Receipt photo reading is not turned on for your account yet. Paste the receipt text instead.',
   cap_reached:'You have used this month\'s receipt photo reads. Paste the receipt text instead.',
-  not_granted:'Itemwise needs your OK to use Claude for this. Reload and allow it when asked, or paste the receipt text instead.',
-  sampling_disabled:'Claude is not available on this account. Paste the receipt text instead.',
+  not_granted:'Itemwise needs your OK to read photos. Reload and allow it when asked, or paste the receipt text instead.',
+  sampling_disabled:'Receipt reading is not available on this account. Paste the receipt text instead.',
   rate_limited:'Too many requests just now. Wait a minute and try the photo again.',
   image_rejected:'That image could not be used. Try a JPEG or PNG photo, taken closer and in good light.',
   images_unavailable:'Reading photos is not available here. Paste the receipt text instead.',
@@ -1519,11 +1538,11 @@ function rcHTML(){
     const opts=r.options.map(tid=>find(tid)).filter(Boolean).map(t=>`<option value="${t.id}">${fd(t.date)} · ${esc(t.desc.slice(0,28))} · ${fmt(t.cents)}</option>`).join('');
     return `<div class="rc">${head}<div class="status warn"><span>Read ${what}. ${rcMatch(d).length>1?'More than one charge fits.':'No bank charge has exactly this total.'} Choose the charge it belongs to, or add it as a new one.</span></div><div class="actions" style="margin-top:6px"><select id="rcsel-${r.id}" aria-label="Charge for ${esc(r.name)}">${opts}</select><button class="btn small primary" type="button" data-act="rcuse" data-id="${r.id}">Use this charge</button><button class="btn small" type="button" data-act="rcnew" data-id="${r.id}">Add as a new charge instead</button></div></div>`;
   }).join('');
-  return `<section class="card" style="margin-bottom:16px"><h3>New receipt</h3><p class="meta" style="margin:4px 0 10px">Claude reads every line, splits it into your categories, and files it with the matching bank charge. If there is no match yet, it is added as a new charge and matched when your bank catches up. Photos are sent to Claude to read and are not stored.</p>${trayHTML(scanTray,'sc',rcBusy)}</section>
+  return `<section class="card" style="margin-bottom:16px"><h3>New receipt</h3><p class="meta" style="margin:4px 0 10px">Snap a receipt. Itemwise splits it into categories. ${more('It files the receipt with the matching bank charge. If there is no match yet, it is added as a new charge and matched when your bank catches up.')}</p>${trayHTML(scanTray,'sc',rcBusy)}</section>
   ${rows?`<section class="card" style="margin-bottom:16px"><h3>Recent scans</h3>${rcBusy?'<div class="actions" style="margin:4px 0 8px"><button class="btn small" type="button" data-act="rcstop">Stop</button></div>':''}<div class="rcs">${rows}</div></section>`:''}
   <p class="meta" style="margin:0 0 16px">Several receipts at once? <label class="linkbtn" for="rcimgs">Choose them together</label><input type="file" id="rcimgs" class="vh" multiple accept="${scanAccept}" aria-label="Several receipt photos, one per receipt"> and each photo is read as its own receipt.</p>`;
 }
-function viewScan(){return `<p class="lede">Snap a receipt and Claude splits it into items for you.</p>`+rcHTML()}
+function viewScan(){return rcHTML()+`<p style="margin:0 0 16px">${privLink()}</p>`}
 function addLine(){
   const a=draft.add||{},name=(a.name||'').trim(),cents=parseMoney(a.amt||'');
   if(!name){toast('Give the item a name.');return}
@@ -1597,7 +1616,7 @@ const TAB_ICONS={overview:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
 const tabIcon=k=>TAB_ICONS[k]?`<svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICONS[k]}</svg>`:'';
 const MORE_TABS=['accounts','import','rules'],MORE_LABELS={accounts:'Accounts',import:'Import',rules:'Rules'};
 const BAR_N=4;
-const TAB_DESC={scan:'Snap a receipt and Claude splits it into items.',more:'Accounts, Import and Rules.',overview:'What is left to spend this month, plus your dashboards.',budgets:'Plans, income, goals and spending by category.',activity:'Every charge, with the ones that need a decision at the top.',import:'Bring in a bank file, and back up or restore your data.',accounts:'Bank, savings, investment and debt balances.',rules:'Which stores file themselves.',data:'Reads on your spending by month and by week.'};
+const TAB_DESC={scan:'Snap a receipt and Itemwise splits it into items.',more:'Accounts, Import and Rules.',overview:'What is left to spend this month, plus your dashboards.',budgets:'Plans, income, goals and spending by category.',activity:'Every charge, with the ones that need a decision at the top.',import:'Bring in a bank file, and back up or restore your data.',accounts:'Bank, savings, investment and debt balances.',rules:'Which stores file themselves.',data:'Reads on your spending by month and by week.'};
 const DEFAULT_TABS=['overview','budgets','activity','data','scan','more'];
 function tabCfg(){
   const t=S.tabs||{},order=(Array.isArray(t.order)?t.order:[]).filter((k,i,a)=>TAB_LABELS[k]&&a.indexOf(k)===i);
@@ -1681,15 +1700,15 @@ function viewReview(inline){
   const pin=p2pPending();
   if(inline&&!items.length&&!guesses.length&&!pin.length)return '';
   const lede=inline?'':items.length
-    ?`<p class="lede"><strong>${items.length} purchase${items.length===1?'':'s'} need${items.length===1?'s':''} a decision.</strong> They count toward total spending but stay out of every budget until you split or assign them, so your category budgets are never understated.</p>`
-    :(guesses.length||pin.length?'':`<p class="lede"><strong>Nothing is waiting.</strong> Every charge has a category. Import more transactions any time.</p>`);
-  const gHTML=guesses.length?`<section class="card" style="margin-bottom:16px"><div class="card-top"><div><h3>Confirm ${guesses.length} guessed categor${guesses.length===1?'y':'ies'}</h3><p class="meta">Already filed and counted in your budgets. Change any that are wrong, then confirm. Confirming also teaches Itemwise, so these merchants file themselves next time.</p></div><button class="btn primary" type="button" data-act="confirmguess">Confirm all</button></div><div style="margin-top:8px">${guesses.map(t=>`<div class="grow"><span class="d">${fd(t.date)}</span><span class="who" title="${esc(t.desc)}">${esc(niceName(t.desc))}</span><span class="mono">${fmt(t.cents)}</span><select data-gcat="${t.id}" aria-label="Category for ${esc(t.desc)}">${catOpts(t.allocations[0].cat)}</select></div>`).join('')}</div></section>`:'';
+    ?`<p class="lede"><strong>${items.length} charge${items.length===1?'':'s'} need${items.length===1?'s':''} a category.</strong> ${more('They count toward total spending but stay out of every budget until you split or assign them, so no budget looks smaller than it is.')}</p>`
+    :(guesses.length||pin.length?'':`<p class="lede"><strong>Nothing is waiting.</strong> Every charge has a category.</p>`);
+  const gHTML=guesses.length?`<section class="card" style="margin-bottom:16px"><div class="card-top"><div><h3>Confirm ${guesses.length} guessed categor${guesses.length===1?'y':'ies'}</h3><p class="meta">Already filed. Fix any that are wrong, then confirm. ${more('Confirming teaches Itemwise, so these stores file themselves next time.')}</p></div><button class="btn primary" type="button" data-act="confirmguess">Confirm all</button></div><div style="margin-top:8px">${guesses.map(t=>`<div class="grow"><span class="d">${fd(t.date)}</span><span class="who" title="${esc(t.desc)}">${esc(niceName(t.desc))}</span><span class="mono">${fmt(t.cents)}</span><select data-gcat="${t.id}" aria-label="Category for ${esc(t.desc)}">${catOpts(t.allocations[0].cat)}</select></div>`).join('')}</div></section>`:'';
   const mHTML=mixed.length>=2?`<section class="panel"><h3>Skip the receipts?</h3><p>${mixed.length} purchases are from mixed-category stores (${fmt(sum(mixed.map(t=>t.cents)))} in total). Splitting them is optional. You can file them all under each store's default category now and still split any later.</p><button class="btn" type="button" data-act="defaultall">File ${mixed.length} under default categories</button></section>`:'';
   const dOpts=sel=>`<option value="">Choose where it goes…</option>`+S.cats.filter(c=>!catHidden(c,curMonth)).map(c=>`<option value="${esc(c)}"${sel===c?' selected':''}>${esc(c)}</option>`).join('')+`<option value="${DISP}"${sel===DISP?' selected':''}>${DISP}</option>`;
   const splitHTML=t=>{const tot=-t.cents,rs=dsplit.rows,used=sum(rs.map(r=>{const c=parseMoney(r.amt);return Number.isNaN(c)?0:c})),left=tot-used;
     return `<div class="panel" style="margin:8px 0"><div class="meta">Split ${fmt(tot)} from ${esc(niceName(t.desc))}. Each part can go back to a category it paid back, or count as disposable income.</div>${rs.map((r,i)=>`<div class="incrow" style="flex-wrap:wrap;border-top:0"><select data-dsc="${i}" aria-label="Where part ${i+1} goes">${dOpts(r.cat)}</select><span>$<input type="number" min="0" step="0.01" data-dsa="${i}" value="${esc(r.amt)}" placeholder="0.00" style="width:100px" aria-label="Amount for part ${i+1}"> <button class="btn small ghost" type="button" data-act="dsrm" data-i="${i}" aria-label="Remove part ${i+1}">×</button></span></div>`).join('')}<div class="meta" style="margin:6px 0">${left===0?'Fully placed.':(left>0?fmt(left)+' left to place.':fmt(-left)+' too much.')}</div><div class="actions"><button class="btn small" type="button" data-act="dsadd">Add a part</button><button class="btn small" type="button" data-act="dsrest">Rest to disposable income</button><button class="btn small primary" type="button" data-act="dssave">Save split</button><button class="btn small ghost" type="button" data-act="dscancel">Cancel</button></div></div>`};
   const pinRow=t=>`<div class="incrow" style="flex-wrap:wrap"><span>${fd(t.date)} · ${esc(niceName(t.desc))} · <b>${fmt(-t.cents)}</b></span><span>${dsplit&&dsplit.id===t.id?'':`<select id="dq-${t.id}" aria-label="Where this money goes">${dOpts('')}</select> <button class="btn small primary" type="button" data-act="depassign" data-id="${t.id}">Assign all</button> <button class="btn small" type="button" data-act="depsplit" data-id="${t.id}">Split</button> <button class="btn small ghost" type="button" data-act="ignoredep" data-id="${t.id}">Not income</button>`}</span></div>${dsplit&&dsplit.id===t.id?splitHTML(t):''}`;
-  const pHTML=pin.length?`<section class="card" style="margin-bottom:16px"><h3>Money in to sort (${pin.length})</h3><p class="meta" style="margin:4px 0 8px">Venmo, Cash App and Zelle can be a payback or a payment. Pick where the money goes. A category means it paid you back for something in that budget. <b>Disposable income</b> adds to your total income without needing to be assigned. Venmo often pays out many things at once, so use <b>Split</b> to divide one deposit.</p>${pin.map(pinRow).join('')}${dispAsk&&dispAsk.m?dispFormHTML(dispAsk.m,true):''}</section>`:'';
+  const pHTML=pin.length?`<section class="card" style="margin-bottom:16px"><h3>Money in to sort (${pin.length})</h3><p class="meta" style="margin:4px 0 8px">Paid back, or a payment? Pick where it goes. ${more('A category means it paid you back for something in that budget. <b>Disposable income</b> adds to your income without being assigned. Venmo often pays out several things at once, so use <b>Split</b> to divide one deposit.')}</p>${pin.map(pinRow).join('')}${dispAsk&&dispAsk.m?dispFormHTML(dispAsk.m,true):''}</section>`:'';
   if(items.length&&items.every(t=>rvSkip.has(t.id)))rvSkip=new Set();
   const q=items.filter(t=>!rvSkip.has(t.id)).concat(items.filter(t=>rvSkip.has(t.id)));
   const cards=items.length?((rvAll?`<div class="stack">${items.map(cardHTML).join('')}</div>`:rvCardHTML(q[0],items.length))+(items.length>1?`<div class="actions"><button class="btn small ghost" type="button" data-act="rvall">${rvAll?'Back to one at a time':'See all '+items.length+' as a list'}</button></div>`:'')):(guesses.length||pin.length?'':`<div class="empty">All caught up.</div>`);
@@ -1913,7 +1932,7 @@ function goalsCard(home){
       else pace='The deadline has passed.';
       if(g.moreMonths)pace+=` At ${fmt(g.plan)} a month that is about ${g.moreMonths} more month${g.moreMonths===1?'':'s'}.`;
     }
-    return `<div class="gblock"><div class="ghead2"><b>${esc(c)}</b><span class="mono">${fmt(g.saved)} of ${fmt(g.target)}</span></div>${bar(g.pct,`${c}: ${fmt(g.saved)} of ${fmt(g.target)}`)}<p class="meta" style="margin:6px 0 0">${line1} ${mline} ${pace}</p>${(goalEdit===c&&!openCats.has(c))?goalFormHTML(c,(S.track||{})[c]||{}):`<div class="actions" style="margin-top:8px"><button class="btn small" type="button" data-act="goaledit" data-name="${esc(c)}">Edit goal</button><button class="btn small ghost" type="button" data-act="goalrm" data-name="${esc(c)}">Remove goal</button></div>`}</div>`;
+    return `<div class="gblock"><div class="ghead2"><b>${esc(c)}</b><span class="mono">${fmt(g.saved)} of ${fmt(g.target)}</span></div>${bar(g.pct,`${c}: ${fmt(g.saved)} of ${fmt(g.target)}`)}<div class="gline"><span class="meta">${g.done?'✓ Goal reached':`${fmt(g.left)} to go · by ${monthShort(g.by)}`}</span><button class="btn small ghost" type="button" data-act="catinfo" data-name="${esc(c)}">ⓘ Details</button></div></div>`;
   }).join('');
   let totalAvail=0;
   const fHTML=funds.map(c=>{
@@ -1922,10 +1941,10 @@ function goalsCard(home){
     const nextPlan=planFor(ymAdd(curMonth,1)).budgets[c]||0;
     const pct=r.avail>0?Math.min(Math.max(r.spent,0)/r.avail,1)*100:0;
     const carryTxt=r.carry>0?` + ${fmt(r.carry)} from ${monthShort(ymAdd(curMonth,-1))}`:(r.carry<0?` − ${fmt(-r.carry)} from ${monthShort(ymAdd(curMonth,-1))}`:'');
-    return `<div class="gblock"><div class="ghead2"><b>${esc(c)}</b><span class="mono big">${fmt(r.left)} available</span></div>${bar(pct,`${c}: ${fmt(r.spent)} spent of ${fmt(r.avail)}`)}<p class="meta" style="margin:6px 0 0">${fmt(r.plan)} this month${carryTxt}, ${fmt(r.spent)} spent so far. Spend it now, or leave it: if you spend nothing more, ${monthLabel(ymAdd(curMonth,1))} starts with ${fmt(r.left+nextPlan)}.</p>${rollBaseHTML(c,(S.track||{})[c]||{})}</div>`;
+    return `<div class="gblock"><div class="ghead2"><b>${esc(c)}</b><span class="mono big">${fmt(r.left)} available</span></div>${bar(pct,`${c}: ${fmt(r.spent)} spent of ${fmt(r.avail)}`)}<div class="gline"><span class="meta">${fmt(r.spent)} spent of ${fmt(r.avail)}</span><button class="btn small ghost" type="button" data-act="catinfo" data-name="${esc(c)}">ⓘ Details</button></div></div>`;
   }).join('');
   const tot=funds.length>1?`<div class="ghead2 gblock"><b>All saved-up money</b><span class="mono big">${fmt(totalAvail)} available</span></div>`:'';
-  const hint=(!goals.length&&!funds.length)?`<p class="meta" style="margin:4px 0 0">Tap a category's name below to set a savings goal for it, or to let what you don't spend carry into next month.</p>`:'';
+  const hint=(!goals.length&&!funds.length)?`<p class="meta" style="margin:4px 0 0">Tap a category to set a goal or save up what is left.</p>`:'';
   return `<section class="card" style="margin-bottom:16px"><div class="card-top"><h3>Goals and saved-up money</h3>${home?'':'<button class="btn small" type="button" data-act="yearopen">Plan the year</button>'}</div>${gHTML}${fHTML}${tot}${hint}</section>`;
 }
 function viewBudgets(){
@@ -1950,13 +1969,26 @@ function viewBudgets(){
      <span class="${isOver?'left-over':''}">${isOver?fmt(spent-cap)+' over':(sav?(left>0?fmt(left)+' left to save':(spent>cap+OVER_SLACK?fmt(spent-cap)+' extra saved':'✓ Done for this month')):fmt(left)+' left')}${perDay}</span>${proj?'<span class="left-over">▲ On pace to run over</span>':''}${pend?`<span>${fmt(pend)} more waiting for review</span>`:''}${dl}</div></div>`;
   };
   const nameBtn=c=>`<button class="catbtn" type="button" data-act="togcat" data-name="${esc(c)}" aria-expanded="${openCats.has(c)}" title="Show what is in ${esc(c)}"><span class="chev">${openCats.has(c)?'▾':'▸'}</span>${esc(c)}</button>${arrange?`<button class="pen${editRow==='c:'+c?' on':''}" type="button" data-act="rowedit" data-key="c:${esc(c)}" aria-label="Edit ${esc(c)}: rename, move or delete" aria-expanded="${editRow==='c:'+c}" title="Edit ${esc(c)}">✎</button>`:''}`;
+  const catDesc=c=>{
+    const tr=(S.track||{})[c]||{},parts=[];
+    if(tr.goal){const g=goalInfo(c,curMonth);if(g){
+      parts.push(`<p><b>Goal:</b> ${fmt(g.target)} by the end of ${monthLabel(g.by)}. ${g.done?'Reached ✓':`${fmt(g.saved)} saved, ${fmt(g.left)} to go.`}</p>`);
+      parts.push(`<p><b>This month:</b> ${fmt(g.contrib)} of ${fmt(g.plan)} saved${g.monthLeft>0?`, ${fmt(g.monthLeft)} left to save`:' ✓'}.</p>`);
+      if(!g.done){let p=g.monthsLeft>0?`To finish on time you need about ${fmt(g.need)} a month${g.plan?(g.plan>=g.need?', and your plan covers it.':`; your plan is ${fmt(g.plan)}.`):'.'}`:'The deadline has passed.';if(g.moreMonths)p+=` At ${fmt(g.plan)} a month that is about ${g.moreMonths} more month${g.moreMonths===1?'':'s'}.`;parts.push(`<p><b>Pace:</b> ${p}</p>`)}
+    }}
+    if(tr.roll){const r=rollInfo(c,curMonth);if(r){const nextPlan=planFor(ymAdd(curMonth,1)).budgets[c]||0,cm=r.carry>0?` plus ${fmt(r.carry)} carried from ${monthShort(ymAdd(curMonth,-1))}`:(r.carry<0?` minus ${fmt(-r.carry)} overspent in ${monthShort(ymAdd(curMonth,-1))}`:'');
+      parts.push(`<p><b>Saved-up money:</b> ${fmt(r.plan)} planned this month${cm}. ${fmt(r.spent)} spent, ${fmt(r.left)} available.</p>`);
+      parts.push(`<p>What you don’t spend carries into next month, and overspending comes out of it. If you spend nothing more, ${monthLabel(ymAdd(curMonth,1))} starts with ${fmt(r.left+nextPlan)}.</p>`)}}
+    if(!parts.length)return '';
+    return `<details class="cdesc"${catDescOpen===c?' open':''}><summary>ⓘ Description</summary><div class="cdescb">${parts.join('')}</div></details>`;
+  };
   const catListBody=c=>{
     const tr=(S.track||{})[c]||{};
     const gf=(goalEdit===c)?goalFormHTML(c,tr)
       :`<div class="actions">${tr.goal?`<span class="meta">Goal: ${fmt(tr.goal.target)} by ${monthLabel(tr.goal.by)}</span><button class="btn small" type="button" data-act="goaledit" data-name="${esc(c)}">Edit goal</button><button class="btn small ghost" type="button" data-act="goalrm" data-name="${esc(c)}">Remove goal</button>`:`<button class="btn small" type="button" data-act="goaledit" data-name="${esc(c)}">Set a savings goal</button>`}</div>`;
     const hist=catHistHTML(c,tr);
     const ced=c==='Other'?'':`<div class="cedit"><button class="btn small ghost" type="button" data-act="renstart" data-kind="cat" data-name="${esc(c)}">✎ Rename</button><button class="btn small ghost" type="button" data-act="cdel" data-name="${esc(c)}">Delete category</button></div>${renaming&&renaming.kind==='cat'&&renaming.name===c&&!arrange?renBox('cat',c):''}`;
-    const cset=ced+hist+`<div class="cset"><label class="field"><input type="checkbox" data-roll="${esc(c)}"${tr.roll?' checked':''}> Save up what I don't spend (it carries into next month)</label>${tr.roll?rollBaseHTML(c,tr):''}${gf}</div>`;
+    const cset=catDesc(c)+ced+hist+`<div class="cset"><label class="field"><input type="checkbox" data-roll="${esc(c)}"${tr.roll?' checked':''}> Save up what I don't spend (it carries into next month)</label>${tr.roll?rollBaseHTML(c,tr):''}${gf}</div>`;
     const dflt=todayISO.startsWith(curMonth)?todayISO:curMonth+'-01';
     const addBox=`<div class="cadd"><b>Add a charge to ${esc(c)}</b><div class="addgrid"><label>Date<input type="date" id="ca-date" value="${dflt}" min="${curMonth}-01" max="${curMonth}-${String(daysIn(curMonth)).padStart(2,'0')}"></label><label>Where<input type="text" id="ca-desc" placeholder="Chick-fil-A" autocomplete="off"></label><label>Amount<input type="text" id="ca-amt" inputmode="decimal" placeholder="0.00"></label><label class="wide">Description (optional)<input type="text" id="ca-note" maxlength="200" placeholder="Amazon: dog food" autocomplete="off"></label><label class="wide fall"><input type="checkbox" id="ca-pend"> Hasn't posted at the bank yet</label></div><div class="actions" style="margin-top:6px"><button class="btn small primary" type="button" data-act="catadd" data-name="${esc(c)}">Add charge</button></div></div>`;
     const es=[];
@@ -2044,13 +2076,13 @@ const boxEd=g=>{const gi2=gnames.indexOf(g);return `<div class="rowed"><div clas
     const head=STARTER?`<div style="display:flex;align-items:center;gap:6px"><button type="button" class="ghead" data-act="tgroup" data-g="${esc(g)}" aria-expanded="${op}" style="flex:1;background:none;border:0;padding:0;color:inherit;text-align:left;cursor:pointer;font:inherit"><h3 style="margin:0">${op?'▾':'▸'} ${esc(g)} <span class="meta" style="font-weight:400">${cs.length} categor${cs.length===1?'y':'ies'}</span></h3>${sums}</button>${gpen}</div>`:`<div class="ghead"><h3 style="margin:0">${esc(g)}</h3><span style="display:flex;align-items:center;gap:6px">${sums}${gpen}</span></div>`;
     return `<section class="card" style="margin-bottom:${STARTER?'10':'16'}px">${head}${editRow==='g:'+g?boxEd(g):''}${op?rows:''}</section>`;
   }).join('');
-  const hold=st.pending?`<section class="panel" style="border-style:solid;background:var(--warn-soft);border-color:transparent"><h3 style="color:var(--warn)">Needs categorization: ${fmt(st.unalloc)}</h3><p style="color:var(--warn);margin:0">${st.pending} purchase${st.pending===1?'':'s'} counted in total spending but held out of every category. <a href="#review" style="color:inherit;font-weight:600">Review them</a></p></section>`:'';
+  const hold=st.pending?`<section class="panel" style="border-style:solid;background:var(--warn-soft);border-color:transparent"><h3 style="color:var(--warn)">Needs categorization: ${fmt(st.unalloc)}</h3><p style="color:var(--warn);margin:0">${st.pending} charge${st.pending===1?'':'s'} need${st.pending===1?'s':''} a category. <a href="#review" style="color:inherit;font-weight:600">Review</a></p></section>`:'';
   const bad=integrityProblems(S.txs);
   const sw=(bg,extra)=>`<i style="background:${bg};${extra||''}"></i>`;
   const spendBlock=hasTx?`<section class="card" style="margin-bottom:16px"><h3>${monthLabel(curMonth)} spending against plan</h3>
    <div class="stackbar${over?' over':''}" role="img" aria-label="${fmt(st.inBudgets)} in budgets, ${fmt(st.unalloc)} needs review, of ${fmt(budgeted)} planned"><div class="a" style="width:${Math.max(st.inBudgets,0)/denom*100}%"></div><div class="p" style="width:${Math.max(st.unalloc,0)/denom*100}%"></div></div>
    <div class="legend"><span>${sw(over?'var(--bad)':'var(--ok)')}${over?'▲ Over plan':'✓ Within plan'} ${fmt(st.inBudgets)}</span><span>${sw('repeating-linear-gradient(135deg,var(--neutral) 0 3px,transparent 3px 6px)')}Needs review ${fmt(st.unalloc)}</span><span>Planned ${fmt(budgeted)}</span></div></section>${hold}
-   <div class="cols"><section class="card"><h3>Month so far</h3><p class="meta" style="margin:2px 0 8px">Your running total against your whole plan. Hover or drag across it for any day.</p>${monthChart(budgeted)}</section>
+   <div class="cols"><section class="card"><h3>Month so far ${more('Your running total against your whole plan. Hover or drag across it for any day.')}</h3>${monthChart(budgeted)}</section>
    <section class="card" id="wmw">${composeHTML(st)}</section></div>
    <div class="legend" style="margin:0 0 10px"><span>${sw('var(--ok)')}Within plan</span><span>${sw('var(--bad)')}Over</span><span>${sw('repeating-linear-gradient(135deg,var(--neutral) 0 3px,transparent 3px 6px)')}Waiting for review</span>${isCur?`<span>${sw('var(--ink)','width:2px;height:12px;opacity:.55;border-radius:1px')}Even pace for today</span>`:''}</div>`:hold;
   const arrTop=arrange?`<div class="actions" style="margin:0 0 12px"><button class="btn primary" type="button" data-act="arrange" style="font-weight:700">Done customizing</button><span class="meta">Tap the ✎ next to any box or category to rename, move or delete it.</span></div>${arrangeExtras()}`:'';
@@ -2136,7 +2168,7 @@ function addFormHTML(){
   if(!addOpen)return `<div class="actions" style="margin:0 0 12px"><button class="btn primary" type="button" data-act="addopen">Add a charge</button></div>`;
   const names={};S.txs.forEach(t=>{const n=niceName(t.desc);names[n]=(names[n]||0)+1});
   const list=Object.keys(names).sort((a,b)=>names[b]-names[a]).slice(0,40).map(n=>`<option value="${esc(n)}">`).join('');
-  return `<section class="card" style="margin-bottom:12px"><div class="card-top"><div><h3>Add a charge</h3><p class="meta">For a cash purchase, or anything that is not in your bank file yet. If it shows up in a later import, Itemwise matches it instead of counting it twice.</p></div><button class="btn small ghost" type="button" data-act="addclose">Close</button></div>
+  return `<section class="card" style="margin-bottom:12px"><div class="card-top"><div><h3>Add a charge</h3><p class="meta">Cash, or anything not in your bank yet. ${more('If it shows up in a later import, Itemwise matches it instead of counting it twice.')}</p></div><button class="btn small ghost" type="button" data-act="addclose">Close</button></div>
    <div class="addgrid">
     <label>Date<input type="date" id="af-date" value="${esc(addF.date)}"></label>
     <label>Where<input type="text" id="af-desc" list="af-list" value="${esc(addF.desc)}" placeholder="Chick-fil-A" autocomplete="off"><datalist id="af-list">${list}</datalist></label>
@@ -2170,7 +2202,7 @@ function mapSelect(key,label){
 function effMap(){const m=imp.map;return imp.mode==='single'?{...m,debit:-1,credit:-1}:{...m,amount:-1}}
 function viewImport(){return viewImport0()+backupHTML()}
 function viewImport0(){
-  let h=`<p class="lede">Import a CSV you downloaded from your bank or credit card. The file itself is read in this browser, then the charges are saved to your account. Importing the same file twice adds nothing new. Receipt photos are in the Scan tab.</p>`;
+  let h=intro('import','Import a CSV from your bank or card. It is read on this device, and importing the same file twice adds nothing new.');
   h+=`<section class="card"><h3>1. Choose your file</h3><div class="actions"><input type="file" id="csvfile" accept=".csv,.txt,text/csv" aria-label="CSV file"><button class="btn small" type="button" data-act="sample-csv">Use a sample bank CSV</button></div><p class="meta" style="margin:10px 0 6px">Or paste the file's text:</p><textarea id="csvtext" placeholder="Date,Description,Amount" aria-label="CSV text">${esc(imp?imp.text:'')}</textarea><div class="actions" style="margin-top:8px"><button class="btn primary" type="button" data-act="readcsv">Read it</button></div></section>`;
   if(imp&&imp.rows&&imp.map){
     const built=buildRows(imp.rows,effMap(),imp.negIsSpend),dd=dedupe(built.rows,S.txs.concat(S.dismissed||[]));
@@ -2221,7 +2253,7 @@ function doImport(){
 function viewRules(){
   const rows=S.rules.map(r=>`<div class="rrow"><input type="text" data-rpat="${r.id}" value="${esc(r.pattern)}" aria-label="Text to match"><select data-rmode="${r.id}" aria-label="What to do"><option value="cat"${r.mode==='cat'?' selected':''}>File under</option><option value="ask"${r.mode==='ask'?' selected':''}>Ask me to split</option><option value="askall"${r.mode==='askall'?' selected':''}>Ask every time</option><option value="transfer"${r.mode==='transfer'?' selected':''}>Transfer</option></select>${r.mode==='transfer'?'<span class="meta">Not spending</span>':`<select data-rcat="${r.id}" aria-label="Category">${catOpts(r.cat)}</select>`}${r.mode==='transfer'?'':`<label class="meta" style="white-space:nowrap"><input type="checkbox" data-rgas="${r.id}"${r.gas?' checked':''}> Gas button</label>`}<button class="btn small ghost" type="button" data-act="rmrule" data-id="${r.id}">Remove</button></div>`).join('');
   const learned=Object.entries(S.learned);
-  return `<p class="lede">Rules decide where each imported charge goes. The first time Itemwise sees a merchant it asks; after you choose, it remembers. A rule matches any charge whose description contains its text.</p>
+  return `${intro('rules','Rules decide where each imported charge goes. The first time Itemwise sees a store it asks, then it remembers. A rule matches any charge whose description contains its text.')}
    <section class="card" style="margin-bottom:16px"><h3>Merchant rules</h3>
     <div class="actions" style="margin:8px 0 12px"><label>Stores set to "Ask me to split" only ask for charges over $<input type="number" min="0" step="1" id="thr" value="${S.cfg.threshold/100}" style="width:80px;text-align:right"></label></div>${rows||'<p class="meta">No rules yet.</p>'}
     <div class="actions"><input type="text" id="newpat" placeholder="Text to match, like TRADER JOE" style="text-transform:uppercase;min-width:220px" aria-label="New rule text"><select id="newmode"><option value="cat">File under</option><option value="ask">Ask me to split</option><option value="askall">Ask every time</option><option value="transfer">Transfer</option></select><select id="newcat" aria-label="New rule category">${catOpts(S.cats[0])}</select><button class="btn" type="button" data-act="addrule">Add rule</button></div></section>
@@ -2263,7 +2295,7 @@ function analysisHTML(){
   if(stats(todayKey).n){const dim=daysIn(todayKey),dn=today.getDate(),B=planFor(todayKey).budgets,cs=S.cats.filter(c=>!isSav(groupOf(c))&&!catHidden(c,todayKey));
     const flex=cs.filter(c=>!isNoPace(groupOf(c))),fixed=cs.filter(c=>isNoPace(groupOf(c)));
     const flexSp=sum(flex.map(c=>catSpentIn(c,todayKey))),proj=Math.round(flexSp/dn*dim)+sum(fixed.map(c=>Math.max(B[c]||0,catSpentIn(c,todayKey)))),pl=plannedSpend(todayKey);
-    fHTML=dn>=5?`<section class="card" style="margin-bottom:16px"><h3>Where ${esc(monthLabel(todayKey).split(' ')[0])} is headed</h3><p style="margin:4px 0 4px;font-size:20px"><b class="mono">${fmt(proj)}</b> <span class="meta" style="font-size:14px">at this pace${pl?`, plan ${fmt(pl)}`:''}</span></p><p class="meta" style="margin:0">${pl?(proj>pl+OVER_SLACK?`<span class="left-over">About ${fmt(proj-pl)} over plan</span> if the rest of the month goes like the first ${dn} days.`:`About ${fmt(pl-proj)} under plan if the rest of the month goes like the first ${dn} days.`):''} Everyday spending is projected from your daily pace; bills count at their planned amount.</p></section>`:`<section class="card" style="margin-bottom:16px"><h3>Where ${esc(monthLabel(todayKey).split(' ')[0])} is headed</h3><p class="meta" style="margin:4px 0 0">A forecast appears on the 5th, once there are a few days to go on.</p></section>`}
+    fHTML=dn>=5?`<section class="card" style="margin-bottom:16px"><h3>Where ${esc(monthLabel(todayKey).split(' ')[0])} is headed</h3><p style="margin:4px 0 4px;font-size:20px"><b class="mono">${fmt(proj)}</b> <span class="meta" style="font-size:14px">at this pace${pl?`, plan ${fmt(pl)}`:''}</span></p><p class="meta" style="margin:0">${pl?(proj>pl+OVER_SLACK?`<span class="left-over">On pace to finish about ${fmt(proj-pl)} over plan.</span>`:`On pace to finish about ${fmt(pl-proj)} under plan.`):''} ${more(`Based on your first ${dn} days. Everyday spending is projected from your daily pace; bills count at their planned amount.`)}</p></section>`:`<section class="card" style="margin-bottom:16px"><h3>Where ${esc(monthLabel(todayKey).split(' ')[0])} is headed</h3><p class="meta" style="margin:4px 0 0">A forecast appears on the 5th, once there are a few days to go on.</p></section>`}
   const cats=S.cats.filter(c=>!isSav(groupOf(c))&&!catHidden(c,todayKey)).map(c=>{const used=last3.filter(m=>(planFor(m).budgets[c]||0)>0||catSpentIn(c,m)>0);if(!used.length)return null;const a=Math.round(sum(used.map(m=>catSpentIn(c,m)))/used.length),p=Math.round(sum(used.map(m=>planFor(m).budgets[c]||0))/used.length);return {c,a,p,d:a-p,n:used.length}}).filter(Boolean);
   const big=x=>Math.abs(x.d)>=Math.max(500,Math.round(x.p*0.05));
   const over=cats.filter(x=>x.d>0&&big(x)).sort((x,y)=>y.d-x.d).slice(0,5);
@@ -2403,7 +2435,7 @@ async function plRun(){
     const ps=plNormalize(r,goals);
     if(!ps.length)throw {code:'empty'};
     pl.res=ps;
-  }catch(e){if(!pl||pl.ctl!==ctl)return;pl.aiErr=e&&e.code==='cancelled'?'':e&&e.code==='not_granted'?'Itemwise needs your OK to use Claude for this. Try again and allow it when asked.':e&&e.code==='rate_limited'?'Too many requests just now. Wait a minute and try again.':'Claude could not build plans this time. Try again.'}
+  }catch(e){if(!pl||pl.ctl!==ctl)return;pl.aiErr=e&&e.code==='cancelled'?'':e&&e.code==='not_granted'?'Itemwise needs your OK for this. Try again and allow it when asked.':e&&e.code==='rate_limited'?'Too many requests just now. Wait a minute and try again.':'Itemwise could not build plans this time. Try again.'}
   if(pl&&pl.ctl===ctl){pl.busy=false;pl.ctl=null;render()}
 }
 function plApply(k){
@@ -2439,8 +2471,8 @@ function plRecHTML(){
   const need=plNeed(goals),g0=goals[0];
   if(!need)return `<b>${esc(g0.name)}</b> is already covered.`;
   if(!ded)return `To reach ${goals.length>1?'your goals':esc(g0.name)} on time you would need about <b>${fmt(need)} a month</b>.`;
-  if(ded>=need)return `You need about <b>${fmt(need)} a month</b> to reach ${goals.length>1?'your goals':esc(g0.name)} on time. Your ${fmt(ded)} covers it, so Claude can keep the rest of your budget mostly as it is.`;
-  return `You need about <b>${fmt(need)} a month</b> to reach ${goals.length>1?'your goals':esc(g0.name)} on time, ${fmt(need-ded)} more than you can put toward saving now. Claude will suggest what to cut to close the gap, or a later finish date if cutting that much is not realistic.`;
+  if(ded>=need)return `You need about <b>${fmt(need)} a month</b> to reach ${goals.length>1?'your goals':esc(g0.name)} on time. Your ${fmt(ded)} covers it, so the rest of your budget can stay mostly as it is.`;
+  return `You need about <b>${fmt(need)} a month</b> to reach ${goals.length>1?'your goals':esc(g0.name)} on time, ${fmt(need-ded)} more than you can put toward saving now. Itemwise will suggest what to cut, or a later finish date if that much is not realistic.`;
 }
 function plRecUpdate(){const e=$('#pl-rec');if(e)e.innerHTML=plRecHTML()}
 function plAISync(){const e=$('#pl-save');if(e)pl.save=e.value;const nt=$('#pl-note');if(nt)pl.note=nt.value}
@@ -2482,7 +2514,7 @@ async function plAIRun(){
     const recC=Number.isFinite(rec)&&rec>0&&(!inc0||rec<inc0)?r5(rec):saveC;
     const b=plAINormalize(r,goals,recC);if(!b)throw {code:'empty'};b.ded=saveC;b.rec=String(r&&r.recommendation||'').slice(0,240);
     pl.ai=b;
-  }catch(e){if(!pl||pl.ctl!==ctl)return;pl.aiErr=e&&e.code==='cancelled'?'':e&&e.code==='not_granted'?'Itemwise needs your OK to use Claude for this. Try again and allow it when asked.':e&&e.code==='rate_limited'?'Too many requests just now. Wait a minute and try again.':'Claude could not build a budget this time. Try again.'}
+  }catch(e){if(!pl||pl.ctl!==ctl)return;pl.aiErr=e&&e.code==='cancelled'?'':e&&e.code==='not_granted'?'Itemwise needs your OK for this. Try again and allow it when asked.':e&&e.code==='rate_limited'?'Too many requests just now. Wait a minute and try again.':'Itemwise could not build a budget this time. Try again.'}
   if(pl&&pl.ctl===ctl){pl.busy=false;pl.ctl=null;render()}
 }
 function plAINormalize(r,goals,saveC){
@@ -2514,12 +2546,12 @@ function plAIApply(){
   goals.forEach((g,i)=>{if(g.kind!=='save')return;if(g.tcat&&S.track&&S.track[g.tcat]&&S.track[g.tcat].goal){const tg=S.track[g.tcat].goal;tg.by=ymAdd(todayKey,g.yrs*12);tg.target=g.cents;return}
     const by=ymAdd(todayKey,g.yrs*12)+'-01',ex=g.gid?S.goals.find(x=>x.id===g.gid):S.goals.find(x=>x.name.toLowerCase()===g.name.toLowerCase());
     if(ex)ex.by=by;else S.goals.push({id:++S.seq,name:g.name,target:g.cents,by,base:(g.saved||0)*100,cat:plGoalCat(g),from:s0+'-01',adds:[]})});
-  const nm=e0?`${plYear()} budget`:'Claude budget';S.chosenPlan={name:nm,from:s0,on:todayISO};
+  const nm=e0?`${plYear()} budget`:'Itemwise budget';S.chosenPlan={name:nm,from:s0,on:todayISO};
   pl=null;curMonth=s0;commit();location.hash='#budgets';
   toast(`${nm} set${e0?` for ${monthLabel(s0)} to ${monthLabel(e0)}`:` from ${monthLabel(s0)}`}. Change any amount in Budgets.`,snap);
 }
 function plAIHTML(){
-  if(pl.busy)return `<div class="status warn" role="status"><span>Claude is building your budget around your goal. This can take up to a minute.</span><button class="btn small" type="button" data-act="plcancel">Stop</button></div>`;
+  if(pl.busy)return `<div class="status warn" role="status"><span>Building your budget around your goal…</span><button class="btn small" type="button" data-act="plcancel">Stop</button></div>`;
   const goals=pl.goalsUsed,s0=plStartM(),e0=plEndM();
   if(pl.ai){
     const b=pl.ai,vis=S.cats.filter(c=>!catHidden(c,todayKey));
@@ -2539,18 +2571,18 @@ function plAIHTML(){
       ${b.tips.length?`<section class="card plplan"><h3 style="margin:0 0 4px">Tips</h3>${b.tips.map(t=>`<p class="meta" style="margin:4px 0">• ${esc(t)}</p>`).join('')}</section>`:''}
       <div style="margin:0 0 10px">${rateHTML('builder:'+(b.savT||0))}</div>
       <div class="actions"><button class="btn primary" type="button" data-act="plaiuse">Use this budget</button><button class="btn" type="button" data-act="plaiback">Change my answers</button><button class="btn ghost" type="button" data-act="plairun">Ask again</button></div>
-      <p class="meta" style="margin-top:10px">Claude saw a summary of your categories, income and account totals, not your individual charges. This is budgeting math, not financial or investment advice.</p>`;
+      <p style="margin-top:10px">${privLink()}</p>`;
   }
   const inc=sum((planFor(todayKey).income||[]).map(i=>i.cents||0)),avg=plAvgSpend(),Y=plYear(),ya=Y+'-01'>=ymAdd(todayKey,1)?`All of ${Y}`:`Rest of ${Y}`;
   const g=pl.goals[0]||{};
   const step=(n,t,body)=>`<div class="plstep"><div class="plnum">${n}</div><div class="plbody"><b>${t}</b>${body}</div></div>`;
-  return `<p class="meta" style="margin:0 0 12px">Answer three questions and Claude builds a full budget around your goal: every category, using what you really spend.</p>
+  return `<p class="meta" style="margin:0 0 12px">Three questions, and Itemwise builds your whole budget around your goal.</p>
     ${step(1,'When should it start?',`<div class="vtabs"><button type="button" data-act="plstart" data-v="this" aria-pressed="${pl.start==='this'}">This month</button><button type="button" data-act="plstart" data-v="next" aria-pressed="${pl.start==='next'}">Next month</button><button type="button" data-act="plstart" data-v="year" aria-pressed="${pl.start==='year'}">${ya}</button></div>${pl.start==='year'?`<p class="meta" style="margin:4px 0 0">Plans every month from ${monthLabel(s0)} to ${monthLabel(e0)}, and can adjust months that usually run different, like the holidays.</p>`:''}`)}
-    ${step(2,'How much can you put toward saving each month?',`<label class="plmoney">$<input type="text" inputmode="decimal" id="pl-save" value="${esc(String(pl.save))}" placeholder="500" aria-label="Amount you can put toward saving each month, in dollars"></label><p class="meta" style="margin:4px 0 0">What you can set aside without changing anything else. Claude recommends the amount to actually save, and what to cut if more is needed.</p><p class="meta" style="margin:4px 0 0">${inc?`Your income is ${fmt(inc)} a month.`:''}${avg?` You have spent about ${fmt(avg)} a month.`:''}${inc&&avg&&inc>avg?` That leaves about ${fmt(inc-avg)} you could save.`:''}</p>`)}
+    ${step(2,'How much can you put toward saving each month?',`<label class="plmoney">$<input type="text" inputmode="decimal" id="pl-save" value="${esc(String(pl.save))}" placeholder="500" aria-label="Amount you can put toward saving each month, in dollars"></label><p class="meta" style="margin:4px 0 0">Without changing anything else. Itemwise recommends what to save and what to cut.</p><p class="meta" style="margin:4px 0 0">${inc?`Your income is ${fmt(inc)} a month.`:''}${avg?` You have spent about ${fmt(avg)} a month.`:''}${inc&&avg&&inc>avg?` That leaves about ${fmt(inc-avg)} you could save.`:''}</p>`)}
     ${step(3,'What are you saving for?',`<div class="addgrid"><label>Goal<input type="text" id="pl-n-0" value="${esc(g.name||'')}" placeholder="House down payment" autocomplete="off"></label><label>Amount, in dollars<input type="text" inputmode="decimal" id="pl-a-0" value="${esc(String(g.amt||''))}" placeholder="20000"></label><label>Type<select id="pl-k-0"><option value="save"${g.kind!=='debt'?' selected':''}>Save up</option><option value="debt"${g.kind==='debt'?' selected':''}>Pay off</option></select></label><label>Within<select id="pl-y-0">${[1,2,3,4,5,6,7,8,10].map(y=>`<option value="${y}"${+g.yrs===y?' selected':''}>${y} year${y===1?'':'s'}</option>`).join('')}</select></label></div>${g.saved?`<p class="meta" style="margin:0">${fmt(g.saved*100)} already saved.</p>`:''}${pl.goals.length>1?`<p class="meta" style="margin:4px 0 0">Plus ${pl.goals.length-1} more goal${pl.goals.length>2?'s':''}: ${esc(pl.goals.slice(1).map(x=>x.name).filter(Boolean).join(', '))}. <button type="button" class="linkbtn" data-act="plaiquick">Edit all goals</button></p>`:''}<div class="glpre" style="margin-top:6px">${PL_IDEAS.slice(0,4).map(([n,k])=>`<button type="button" data-act="plaiidea" data-n="${esc(n)}" data-k="${k}">${esc(n)}</button>`).join('')}</div>`)}
     <div class="plrec" id="pl-rec" role="status" aria-live="polite">${plRecHTML()}</div>
     <details class="askrules"><summary>Your rules (${aiRules().length})</summary>${rulesHTML()}</details>
-    <label class="plnote">Anything else Claude should know? <span class="meta">(optional)</span><textarea id="pl-note" rows="2" placeholder="A raise in March, a baby due in June, we eat out less in summer…">${esc(pl.note)}</textarea></label>
+    <label class="plnote">Anything else Itemwise should know? <span class="meta">(optional)</span><textarea id="pl-note" rows="2" placeholder="A raise in March, a baby due in June, we eat out less in summer…">${esc(pl.note)}</textarea></label>
     ${pl.aiErr?`<div class="status bad" role="alert" style="margin-top:8px"><span>${esc(pl.aiErr)}</span></div>`:''}
     <div class="actions" style="margin-top:12px"><button class="btn primary" type="button" data-act="plairun">Build my budget</button><button class="btn" type="button" data-act="plaiquick">Quick plans instead</button></div>`;
 }
@@ -2566,10 +2598,10 @@ const ruleNotes=()=>aiRules().filter(r=>r.type==='note'&&r.text).map(r=>r.text);
 function rulesHTML(){
   const rs=aiRules(),kc=keepCats(),opts=S.cats.filter(c=>!catHidden(c,todayKey)&&!isSav(groupOf(c))&&!kc.has(c));
   return `<div class="airules"><div class="iws-lbl" style="margin-top:0">Your rules for suggestions</div>
-    ${rs.length?`<div class="airchips">${rs.map(r=>`<span class="airchip">${r.type==='keep'?`Don’t cut <b>${esc(r.cat)}</b>`:esc(r.text)}<button type="button" data-act="airulerm" data-id="${r.id}" aria-label="Remove rule">×</button></span>`).join('')}</div>`:'<p class="meta" style="margin:0 0 6px">None yet. Rules are followed by every plan and suggestion.</p>'}
+    ${rs.length?`<div class="airchips">${rs.map(r=>`<span class="airchip">${r.type==='keep'?`Don’t cut <b>${esc(r.cat)}</b>`:esc(r.text)}<button type="button" data-act="airulerm" data-id="${r.id}" aria-label="Remove rule">×</button></span>`).join('')}</div>`:'<p class="meta" style="margin:0 0 6px">None yet.</p>'}
     <div class="airadd"><select id="air-cat" aria-label="Category not to cut"><option value="">Don’t cut a category…</option>${opts.map(c=>`<option>${esc(c)}</option>`).join('')}</select><button class="btn small" type="button" data-act="airulekeep">Add</button></div>
     <div class="airadd"><input type="text" id="air-note" maxlength="120" placeholder="A note, like “Saving for a truck”" aria-label="A note for suggestions"><button class="btn small" type="button" data-act="airulenote">Add</button></div>
-    <p class="meta" style="margin:4px 0 0">“Don’t cut” is followed by the quick math too. Notes are read by Claude.</p></div>`;
+    <p class="meta" style="margin:4px 0 0">Every plan and suggestion follows these.</p></div>`;
 }
 
 /* ---------- Thumbs up or down on suggestions ---------- */
@@ -2586,7 +2618,7 @@ let fbDb=null,fbUid=null,fbMsg='';
 async function fbSend(){if(window.iwSendFeedback){const un=myFb().filter(x=>!x.sent);if(!un.length)return;try{await window.iwSendFeedback(un);un.forEach(x=>{x.sent=true});save()}catch(e){}return}if(!fbDb||!fbUid)return;try{await fbDb.doc('feedback/'+fbUid).set({items:myFb().slice(-60),t:Date.now()});myFb().forEach(x=>{x.sent=true})}catch(e){}}
 function fbAdd(item){myFb().push(Object.assign({id:Date.now()+'-'+Math.random().toString(36).slice(2,6),t:todayISO},item));if(myFb().length>80)S.myFeedback=myFb().slice(-80);save();fbSend()}
 const WE_BUILT=[
-  ['Dec 2026','Plan my goals: quick plans from your own numbers, and a Claude budget builder'],
+  ['Dec 2026','Plan my goals: quick plans, and a builder that fills in your whole budget'],
   ['Dec 2026','A Scan tab for receipts, with long receipts read in parts'],
   ['Dec 2026','Switch Home views without opening Customize'],
   ['Dec 2026','Rename or delete a category from its details'],
@@ -2677,7 +2709,7 @@ async function askRun(q){
     const kc=keepCats(),vis=S.cats.filter(c=>!catHidden(c,todayKey)&&!isNoPace(groupOf(c))),hi=ymAdd(todayKey,12),ch=[];
     (Array.isArray(r&&r.changes)?r.changes:[]).slice(0,6).forEach(x=>{const c=x&&x.category,m=String(x&&x.month||todayKey),v=Math.round(Number(x&&x.amount)*100);if(!vis.includes(c)||m<todayKey||m>hi||!/^\d{4}-\d{2}$/.test(m)||!Number.isFinite(v)||v<0)return;const from=planFor(m).budgets[c]||0;if(v===from||(kc.has(c)&&v<from))return;ch.push({m,c,v,from,why:String(x.why||'').slice(0,120),done:false})});
     ask={q,answer:String(r&&r.answer||'').slice(0,900),ch,id:Date.now()};
-  }catch(e){if(!ask||ask.ctl!==ctl)return;ask={q,err:e&&e.code==='cancelled'?'':e&&e.code==='not_granted'?'Itemwise needs your OK to use Claude for this. Try again and allow it when asked.':e&&e.code==='rate_limited'?'Too many questions just now. Wait a minute and try again.':'Claude could not answer this time. Try again.'}}
+  }catch(e){if(!ask||ask.ctl!==ctl)return;ask={q,err:e&&e.code==='cancelled'?'':e&&e.code==='not_granted'?'Itemwise needs your OK for this. Try again and allow it when asked.':e&&e.code==='rate_limited'?'Too many questions just now. Wait a minute and try again.':'Itemwise could not answer this time. Try again.'}}
   render();
 }
 function askApply(i){
@@ -2687,12 +2719,12 @@ function askApply(i){
 }
 function askBody(){
   let out='';
-  if(ask&&ask.busy)out=`<div class="status warn" role="status"><span>Claude is looking at your budget…</span><button class="btn small" type="button" data-act="askstop">Stop</button></div>`;
+  if(ask&&ask.busy)out=`<div class="status warn" role="status"><span>Looking at your budget…</span><button class="btn small" type="button" data-act="askstop">Stop</button></div>`;
   else if(ask&&ask.err)out=`<div class="status bad" role="alert"><span>${esc(ask.err)}</span></div>`;
   else if(ask&&ask.answer!==undefined)out=`<div class="askans"><div class="meta">You asked: ${esc(ask.q)}</div><p style="margin:6px 0 8px;white-space:pre-line">${esc(ask.answer)}</p>
     ${ask.ch.length?`<div class="iws-lbl">Suggested changes</div>${ask.ch.map((x,i)=>`<div class="plch"><span><b>${esc(x.c)}</b> · ${esc(monthShort(x.m))}<span class="meta">${fmt(x.from)} → ${fmt(x.v)}${x.why?` · ${esc(x.why)}`:''}</span></span>${x.done?'<span class="meta">Done</span>':`<button class="btn small" type="button" data-act="askapply" data-i="${i}">Apply</button>`}</div>`).join('')}${ask.ch.filter(x=>!x.done).length>1?'<div class="actions" style="margin-top:6px"><button class="btn small ghost" type="button" data-act="askapply" data-i="all">Apply all</button></div>':''}`:''}
     <div style="margin-top:8px">${rateHTML('ask:'+ask.id)}</div></div>`;
-  return `<div class="askcard"><p class="meta" style="margin:0 0 8px">Claude answers from a summary of your budget. Any change waits for your OK.</p>
+  return `<div class="askcard"><p class="meta" style="margin:0 0 8px">Ask about your spending. Changes wait for your OK. ${privLink()}</p>
     <div class="glpre" style="margin:0 0 8px">${ASK_CHIPS.map(q=>`<button type="button" data-act="askchip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
     <div class="askrow"><input type="text" id="ask-q" maxlength="400" placeholder="Ask anything about your budget" aria-label="Your question" value="${esc(askDraft||(ask&&ask.q)||'')}"><button class="btn primary" type="button" data-act="askgo"${ask&&ask.busy?' disabled':''}>Ask</button></div>
     ${out}
@@ -2701,20 +2733,20 @@ function askBody(){
 function plannerCard(){
   if(!PLANNER)return '';
   const ms=plMonths().length;
-  return `<section class="card plcard" style="margin-bottom:16px"><div class="card-top"><h3>Plan my goals</h3><span class="pill">Preview</span></div><p class="meta" style="margin:6px 0 10px">Tell Itemwise what you are working toward, like a rainy-day fund, a house or paying off a loan. Itemwise looks at ${ms?`your last ${ms} month${ms===1?'':'s'} of spending and income`:'your budget'} and suggests three plans to choose from.${S.chosenPlan?` You are on the <b>${esc(S.chosenPlan.name)}</b> plan from ${monthLabel(S.chosenPlan.from)}.`:''}</p><div class="actions"><button class="btn primary" type="button" data-act="plopen">${S.chosenPlan?'Plan again':'Quick plans'}</button>${plAI?'<button class="btn" type="button" data-act="plaiopen">Build my budget with Claude</button>':''}</div><p class="meta" style="margin:8px 0 0">Quick plans are plain math and stay on this device. The Claude builder makes a whole budget around one goal.</p></section>`;
+  return `<section class="card plcard" style="margin-bottom:16px"><div class="card-top"><h3>Plan my goals</h3><span class="pill">Preview</span></div><p class="meta" style="margin:6px 0 10px">Three ways to reach what you are saving for.${S.chosenPlan?` You are on the <b>${esc(S.chosenPlan.name)}</b> plan.`:''}</p><div class="actions"><button class="btn primary" type="button" data-act="plopen">${S.chosenPlan?'Plan again':'Quick plans'}</button>${plAI?'<button class="btn" type="button" data-act="plaiopen">Build my budget</button>':''}</div></section>`;
 }
 function plannerHTML(){
-  if(pl.busy)return `<div class="status warn" role="status"><span>Claude is looking at your budget and your notes. This can take up to a minute.</span><button class="btn small" type="button" data-act="plcancel">Stop</button></div>`;
+  if(pl.busy)return `<div class="status warn" role="status"><span>Looking at your budget…</span><button class="btn small" type="button" data-act="plcancel">Stop</button></div>`;
   if(pl.res){
     const goals=pl.goalsUsed,m0=plStartM();
     const fromAI=pl.res[0]&&pl.res[0].src==='claude';
-    return `<p class="meta" style="margin:0 0 12px">${fromAI?'Claude’s suggestions':'Ways to get there'}, starting ${monthLabel(m0)}. Pick one to fill in your budget. You can change any amount after.</p>`+pl.res.map((p,k)=>`<section class="card plplan"><h3 style="margin:0 0 4px">${esc(p.name)}</h3><p style="margin:0 0 10px">${esc(p.summary)}</p>
+    return `<p class="meta" style="margin:0 0 12px">Starting ${monthLabel(m0)}. Pick one; you can change any amount after.</p>`+pl.res.map((p,k)=>`<section class="card plplan"><h3 style="margin:0 0 4px">${esc(p.name)}</h3><p style="margin:0 0 10px">${esc(p.summary)}</p>
       <div class="plg">${goals.map((g,i)=>{const f=p.fin[i];return `<div class="plgr"><span><b>${esc(g.name)}</b><span class="meta">${p.gm[i]?`${g.kind==='debt'?'Extra payment':'Set aside'} ${fmt(p.gm[i])} a month`:f.after?'Gets the money when the goal before it is done':'Nothing for now'}</span></span><span class="r">${f.when?`<b>${monthLabel(f.when)}</b><span class="meta ${f.late>0?'bad':''}">${f.after&&!p.gm[i]?`after ${esc(f.after)}, `:''}${f.late>0?`${f.late} month${f.late===1?'':'s'} later than you wanted`:'on time'}</span>`:'<span class="meta">Waits for now</span>'}</span></div>`}).join('')}</div>
       ${p.ch.length?`<div class="iws-lbl" style="margin-top:10px">Budget changes</div>${p.ch.map(x=>`<div class="plch"><span><b>${esc(x.cat)}</b> ${fmt(x.from)} → ${fmt(x.cents)}<span class="meta">${esc(x.why)}</span></span><span class="mono ${x.cents<x.from?'good':''}">${x.cents<x.from?'−':'+'}${fmt(Math.abs(x.cents-x.from))}</span></div>`).join('')}`:'<p class="meta">No budget changes needed.</p>'}
       <p class="meta" style="margin:8px 0 0">${p.left>=0?`Leaves ${fmt(p.left)} a month not assigned.`:`<span class="bad">This plan is ${fmt(-p.left)} a month more than your income. Pick another or trim more after.</span>`}${p.watch?` ${esc(p.watch)}`:''}</p>
       <div class="actions" style="margin-top:10px;align-items:center"><button class="btn primary" type="button" data-act="pluse" data-i="${k}">Use this plan</button>${rateHTML('plan:'+(p.src||'math')+':'+p.name)}</div></section>`).join('')+
-      (plAI?`<section class="card plai"><h3 style="margin:0 0 4px">Want a whole budget built around your goal?</h3><p class="meta" style="margin:0 0 8px">Tell Claude what you can save each month and it fills in every category for you.</p><div class="actions"><button class="btn" type="button" data-act="plaiopen">Build my budget with Claude</button></div></section>`:'')+
-      `<div class="actions"><button class="btn" type="button" data-act="plback">Change my goals</button></div><p class="meta" style="margin-top:10px">Suggestions use budgeting math on your own numbers. They are not financial or investment advice.</p>`;
+      (plAI?`<section class="card plai"><h3 style="margin:0 0 8px">Want your whole budget built around your goal?</h3><div class="actions"><button class="btn" type="button" data-act="plaiopen">Build my budget</button></div></section>`:'')+
+      `<div class="actions"><button class="btn" type="button" data-act="plback">Change my goals</button></div><p style="margin-top:10px">${privLink()}</p>`;
   }
   const catOpt=(sel,kind)=>`<option value="">${kind==='debt'?'No budget category':'Savings'}</option>`+S.cats.filter(c=>!catHidden(c,todayKey)).map(c=>`<option${c===sel?' selected':''}>${esc(c)}</option>`).join('');
   const rows=pl.goals.map((g,i)=>`<div class="plrow"><div class="plrh"><b>Goal ${i+1}</b>${i?`<button class="btn small ghost" type="button" data-act="plup" data-i="${i}" aria-label="Move goal ${i+1} up">▲</button>`:''}<button class="btn small ghost" type="button" data-act="plrm" data-i="${i}">Remove</button></div>
@@ -2724,7 +2756,7 @@ function plannerHTML(){
     <label>Within<select id="pl-y-${i}">${[1,2,3,4,5,6,7,8,10].map(y=>`<option value="${y}"${+g.yrs===y?' selected':''}>${y} year${y===1?'':'s'}</option>`).join('')}</select></label>
     <label>${g.kind==='debt'?'Payments go in':'Money goes in'}<select id="pl-c-${i}">${catOpt(g.cat,g.kind)}</select></label></div>${g.saved?`<p class="meta" style="margin:0">${fmt(g.saved*100)} already saved.</p>`:''}</div>`).join('');
   const avg=plAvgSpend();
-  return `<p class="meta" style="margin:0 0 10px">List what you are working toward, most important first. Plans are worked out on this device from your own numbers.</p>
+  return `<p class="meta" style="margin:0 0 10px">Most important first.</p>
     ${rows}
     ${pl.goals.length<6?`<div class="glpre" role="group" aria-label="Add a goal">${PL_IDEAS.map(([n,k])=>`<button type="button" data-act="pladd" data-n="${esc(n)}" data-k="${k}">+ ${esc(n)}</button>`).join('')}<button type="button" data-act="pladd" data-n="" data-k="save">+ Something else</button></div>`:''}
     ${avg?`<p class="meta" style="margin:6px 0 0">Tip: a rainy-day fund is often 3 to 6 months of spending. Yours is about ${fmt(avg)} a month.</p>`:''}
@@ -2752,7 +2784,16 @@ function notifyScan(){
 let notifyT=null;function notifySoon(){clearTimeout(notifyT);notifyT=setTimeout(()=>{try{notifyScan()}catch(e){}},1500)}
 window.iwNotifyScan=notifySoon;
 /* More: the less-used pages, one tap away. */
-function viewMore(){return viewMoreOld()+(PREVIEW?feedbackHTML():'')}
+function privacyHTML(){
+  return `<section class="card" id="privacy"><h3>Privacy &amp; AI</h3>
+    <ul class="privlist">
+      <li>${window.ITEMWISE_CONFIG?'Your budget is saved to your Itemwise account so your devices match. It is not end-to-end encrypted.':'Your budget is saved with this page in your account.'} Bank files are read on your device.</li>
+      <li>AI features (receipt reading, Ask Itemwise and Build my budget) are powered by Anthropic’s Claude. They get a summary of your categories, income and account totals, not your individual charges. Receipt photos are read and not stored.</li>
+      <li>Quick plans and Home suggestions are plain math and stay on your device.</li>
+      <li>Suggestions are budgeting math, not financial or investment advice.</li>
+    </ul></section>`;
+}
+function viewMore(){return viewMoreOld()+(PREVIEW?feedbackHTML():'')+privacyHTML()}
 function viewMoreOld(){
   const ic={accounts:'$',import:'⇪',rules:'≡'},sub={accounts:`${(S.accts||[]).length} account${(S.accts||[]).length===1?'':'s'}`,import:'Bank files and backups',rules:`${S.rules.length} store rule${S.rules.length===1?'':'s'}`};
   return `<div class="morelist">${MORE_TABS.map(k=>`<a class="card moreitem" href="#${k}"><span class="moreic" aria-hidden="true">${ic[k]}</span><span class="moretx"><b>${MORE_LABELS[k]}</b><span class="meta">${esc(TAB_DESC[k])}</span><span class="meta">${esc(sub[k])}</span></span><span aria-hidden="true" class="morego">›</span></a>`).join('')}</div>`;
@@ -2896,7 +2937,7 @@ function bankCard(){
   else{
     const items=(st.items||[]).map(i=>`<div class="incrow"><span>${esc(i.institution_name||'Bank')} <span class="meta">connected ${fd(String(i.created_at||todayISO).slice(0,10))}</span></span><span>${bankDel===i.item_id?`<button class="btn small danger" type="button" data-act="bankdelyes" data-item="${esc(i.item_id)}">Remove it</button> <button class="btn small ghost" type="button" data-act="bankdelno">Keep</button>`:`<button class="btn small ghost" type="button" data-act="bankdel" data-item="${esc(i.item_id)}">Remove</button>`}</span></div>${bankDel===i.item_id?`<p class="meta" style="margin:4px 0 8px">This stops the connection. Plaid's free plan does not give the connection slot back.</p>`:''}`).join('');
     const full=st.mine>=st.cap;
-    body=`<p class="meta" style="margin:4px 0 8px">You can connect ${st.cap} bank login${st.cap===1?'':'s'} (${st.mine} used). Balances, investment holdings and new charges come in on their own, and your rules and receipt tools work on them as usual.</p>${items}
+    body=`<p class="meta" style="margin:4px 0 8px">${st.mine} of ${st.cap} bank login${st.cap===1?'':'s'} used. ${more('Balances, investment holdings and new charges come in on their own, and your rules and receipt tools work on them as usual.')}</p>${items}
       <div class="actions" style="margin-top:8px"><button class="btn small primary" type="button" data-act="bankconnect" data-mode="bank"${(full||busy)?' disabled':''}>Connect a bank or card</button><button class="btn small" type="button" data-act="bankconnect" data-mode="invest"${(full||busy)?' disabled':''}>Connect an investment account</button>${(st.items||[]).length?`<button class="btn small" type="button" data-act="banksync"${busy?' disabled':''}>${busy?'Working…':'Sync now'}</button>`:''}</div>
       <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><div class="incrow" style="flex-wrap:wrap;border-top:0"><span>Bring in charges from <input type="date" id="bank-from" value="${esc(S.bankFrom||defaultBankFrom())}" aria-label="Start date for bank charges"> onward</span><span><button class="btn small" type="button" data-act="bankfrom">Save date</button></span></div>
       <p class="meta" style="margin:2px 0 6px">Charges before that date are skipped. If too much came in, clean up and start again from this date.</p><button class="btn small ghost" type="button" data-act="bankclean"${busy?' disabled':''}>Clean up the bank import and re-sync</button></div>
@@ -2922,7 +2963,7 @@ function viewAccounts(){
       <div class="incrow" style="border-top:0;padding-top:0"><span>${isInv&&!a.sync?`<button class="btn small" type="button" data-act="acctholds" data-id="${a.id}">${open?'Hide holdings':(n?`Holdings (${n})`:'Add holdings')}</button>`:(a.sync?`<span class="meta">Synced from your bank${n?` · ${n} holding${n===1?'':'s'}`:''}</span>`:'')}</span><button class="btn small ghost" type="button" data-act="rmacct" data-id="${a.id}" aria-label="Remove ${esc(a.name)}">Remove</button></div>${holds}`;
   };
   const cards=groups.map(([c,t])=>{const list=accts().filter(a=>acctClass(a)===c);return list.length?`<section class="card" style="margin-bottom:12px"><h3>${t}</h3>${list.map(row).join('')}</section>`:''}).join('');
-  return `${bankCard()}<p class="lede">Enter what you have in each account. Update a balance whenever you like, monthly is plenty. Itemwise does not connect to banks or brokerages yet, so these stay as accurate as you keep them.</p>
+  return `${bankCard()}${intro('accounts','Enter what is in each account and update it whenever you like. Monthly is plenty.')}
   <section class="card" style="margin-bottom:12px"><div class="two"><div><div class="meta">Assets</div><div class="amt" style="font-size:18px">${fmt(T.assets)}</div></div><div><div class="meta">Owed</div><div class="amt" style="font-size:18px">${fmt(T.debt)}</div></div></div><div style="margin-top:8px"><div class="meta">Net worth</div><div class="amt" style="font-size:22px">${fmt(T.net)}</div></div></section>
   ${cards||'<section class="card" style="margin-bottom:12px"><p class="meta" style="margin:0">No accounts yet. Add your first one below.</p></section>'}
   <section class="card"><h3>Add an account</h3><div class="incrow" style="flex-wrap:wrap;border-top:0"><input type="text" id="an-name" maxlength="40" placeholder="Name, like E*TRADE" aria-label="Account name" style="flex:1;min-width:140px"><input type="text" id="an-inst" maxlength="40" placeholder="Bank or broker (optional)" aria-label="Institution" style="flex:1;min-width:140px"></div>
@@ -2938,7 +2979,7 @@ const WIDGETS={
   available:{t:'Money available',d:'Cash on hand and what is free after this month’s plan',r(){
     const T=acctTotals(),cash=accts().filter(a=>acctClass(a)==='cash');if(!cash.length)return wcard('Money available',needAcct());
     const st=stats(),left=Math.max(0,plannedSpend(curMonth)-st.inBudgets),free=T.cash-left,old=Math.max(...cash.map(a=>daysAgo(a.upd||todayISO)));
-    return wcard('Money available',`<div class="two"><div><div class="meta">Cash on hand</div><div class="amt" style="font-size:22px">${fmt(T.cash)}</div></div><div><div class="meta">Free after this month’s plan</div><div class="amt" style="font-size:22px">${fmt(free)}</div></div></div><p class="meta" style="margin:8px 0 0">${fmt(left)} of ${monthLabel(curMonth)}’s planned spending is still to go.${old>7?` Balances were last updated ${old} days ago. <a href="#accounts">Update</a>`:''}</p>`)}},
+    return wcard('Money available',`<div class="two"><div><div class="meta">Cash on hand</div><div class="amt" style="font-size:22px">${fmt(T.cash)}</div></div><div><div class="meta">Free after this month’s plan</div><div class="amt" style="font-size:22px">${fmt(free)}</div></div></div>${old>7?`<p class="meta" style="margin:8px 0 0">Balances last updated ${old} days ago. <a href="#accounts">Update</a></p>`:''}`)}},
   networth:{t:'Net worth',d:'Assets minus what you owe, and change since last month',r(){
     if(!accts().length)return wcard('Net worth',needAcct());
     const T=acctTotals(),prev=(S.snaps||[]).filter(x=>daysAgo(x.d)>=25).pop(),pn=prev?prev.cash+prev.inv+prev.oth-prev.debt:null;
@@ -3259,7 +3300,7 @@ function sheetHTML(){
   if(sheetMode==='ask')return `<div class="sheetp asksheet" data-act="sheetnoop" role="dialog" aria-modal="true" aria-label="Ask Itemwise"><div class="sheeth"><h3>Ask Itemwise</h3><button class="btn small" type="button" data-act="sheetclose">Close</button></div>${askBody()}</div>`;
   const n=lookCount();
   return `<div class="sheetp" data-act="sheetnoop" role="dialog" aria-modal="true" aria-label="Quick add"><h3>Quick add</h3>
-   ${scanOK?`<button class="sbtn" type="button" data-act="sheetgo" data-to="scan"><b>📷 Scan a receipt</b><span>Snap it and Claude splits it into items</span></button>`:''}
+   ${scanOK?`<button class="sbtn" type="button" data-act="sheetgo" data-to="scan"><b>📷 Scan a receipt</b><span>Snap it and Itemwise splits it into items</span></button>`:''}
    ${plAI?`<button class="sbtn" type="button" data-act="sheetgo" data-to="ask"><b>💬 Ask Itemwise</b><span>Where to cut, plan for something, why a month ran high</span></button>`:''}
    <button class="sbtn" type="button" data-act="sheetgo" data-to="add"><b>＋ Add a charge</b><span>Cash, or anything not in your bank yet</span></button>
    <button class="sbtn" type="button" data-act="sheetgo" data-to="import"><b>⇪ Import a bank file</b><span>Bring in a CSV from your bank</span></button>
@@ -3330,7 +3371,7 @@ function settleHTML(){
   const all=n>1?`<button class="btn small" type="button" data-act="moveall">Count all ${n} in ${pS}</button>`:'';
   const head=`<div class="card-top settlehead"><button class="catbtn" type="button" data-act="settletog" aria-expanded="${settleOpen}"><span class="chev">${settleOpen?'▾':'▸'}</span><span><b>Settling ${esc(monthLabel(pm))}</b><span class="meta settlesum">${sumTxt}${movTxt}</span></span></button>${settleOpen?'':all}</div>`;
   if(!settleOpen)return `<section class="card settle">${head}</section>`;
-  return `<section class="card settle">${head}<p class="meta" style="margin:4px 0 8px">Charges that post in the first ${SETTLE} days of the month can still count toward ${esc(monthLabel(pm))}. Your ${pS} Tally opens on ${esc(monthShort(todayKey))} ${SETTLE+1}, once the numbers are complete, and you can watch it through ${esc(monthShort(todayKey))} ${SETTLE+TALLY_DAYS}.</p>${n?list.map(t=>row(t,false)).join('')+(all?`<div class="actions" style="margin-top:6px">${all}</div>`:''):'<p class="meta">No new charges to settle yet.</p>'}${moved.length?`<div class="sub" style="margin-top:8px">Counted in ${pS}</div>`+moved.map(t=>row(t,true)).join(''):''}</section>`;
+  return `<section class="card settle">${head}<p class="meta" style="margin:4px 0 8px">Charges through ${esc(monthShort(todayKey))} ${SETTLE} can count for ${esc(monthLabel(pm).split(' ')[0])}. Tally opens ${esc(monthShort(todayKey))} ${SETTLE+1}–${SETTLE+TALLY_DAYS}.</p>${n?list.map(t=>row(t,false)).join('')+(all?`<div class="actions" style="margin-top:6px">${all}</div>`:''):'<p class="meta">No new charges to settle yet.</p>'}${moved.length?`<div class="sub" style="margin-top:8px">Counted in ${pS}</div>`+moved.map(t=>row(t,true)).join(''):''}</section>`;
 }
 function wrapBannerHTML(){const m=wrapCandidate();return m?`<div class="notice wnote"><span>✨ Your <b>${esc(monthLabel(m))}</b> Tally is ready.</span><span><button class="btn small primary" type="button" data-act="wrapopen" data-m="${m}">Watch</button> <button class="btn small ghost" type="button" data-act="wrapskip" data-m="${m}">Not now</button></span></div>`:''}
 function wrapData(m){
@@ -3465,6 +3506,9 @@ document.addEventListener('click',e=>{
     case 'rmline':draft.lines.splice(+b.dataset.i,1);render();break;
     case 'tog':{const l=draft.lines[+b.dataset.i];l.taxable=!l.taxable;render();break}
     case 'addline':addLine();break;
+    case 'introhide':S.introSeen=S.introSeen||{};S.introSeen[b.dataset.k]=1;commit();break;
+    case 'introshow':if(S.introSeen){delete S.introSeen[b.dataset.k];commit()}break;
+    case 'gopriv':{if(sheetOpen)sheetClose(true);if(typeof closePanel==='function')try{closePanel()}catch(e){}if(pl){if(pl.ctl)pl.ctl.abort();pl=null}goView('more');setTimeout(()=>{const e=$('#privacy');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},80);break}
     case 'splitmode':{if(!draft)break;const v=b.dataset.v;if(v===draft.mode)break;
       if(v==='cat'&&draft.lines.some(l=>!l.quick)){const r=rollup(priceLines(draft.lines,draft.tax));draft.lines=r.map(x=>({id:++uid,name:x.cat,cents:x.cents,cat:x.cat,taxable:false,tag:'',manual:true,quick:true}));draft.tax=0}
       if(v==='item'){draft.lines=draft.lines.filter(l=>!(l.quick&&draft.lines.length===1&&l.cents===find(openId).cents))}
@@ -3529,7 +3573,8 @@ document.addEventListener('click',e=>{
     case 'undo':{if(undoSnap){S=JSON.parse(undoSnap);undoSnap=null;closeEditor();save();render();toast('Undone.')}break}
     case 'editbudget':editB=b.dataset.name;render();{const i=$('#bedit');if(i){i.focus();i.select()}}break;
     case 'toggleempty':showEmpty=!showEmpty;render();break;
-    case 'togcat':{const n=b.dataset.name;if(openCats.has(n))openCats=new Set();else{openCats=new Set([n]);goalEdit=null}render();break}
+    case 'togcat':{const n=b.dataset.name;if(openCats.has(n))openCats=new Set();else{openCats=new Set([n]);goalEdit=null}catDescOpen=null;render();break}
+    case 'catinfo':{const n=b.dataset.name;openCats=new Set([n]);goalEdit=null;catDescOpen=n;if(view!=='budgets')goView('budgets');else render();break}
     case 'setuptoggle':S.setupHidden=!S.setupHidden;commit();break;
     case 'tgroup':{const g=b.dataset.g,st=stats();const cs=(groupedCats().find(x=>x[0]===g)||[g,[]])[1],gp=sum(cs.map(c=>(planFor(curMonth).budgets||{})[c]||0)),gs=sum(cs.map(c=>st.spent[c]||0));
       if(groupOpen0(g,gp,gs)){collapsedG.add(g);expandedG.delete(g)}else{expandedG.add(g);collapsedG.delete(g)}render();break}
@@ -3928,7 +3973,7 @@ function syPieces(St){
 }
 function syUI(){
   const tag=document.getElementById('tag');if(!tag)return;
-  tag.textContent={off:'Your data stays in this browser. No bank link, no account.',offline:'Offline. Changes are saved on this device and sync when you are back online.',connecting:'Connecting sync…',synced:'Synced to your account, so phone and computer match. No bank link.',saving:'Saving…',conflict:'Choose which data to keep (see below).',error:'Sync paused. '+(SY.err?SY.err+' ':'')+'Changes are kept on this device.'}[SY.state]||'';
+  tag.textContent={offline:'Offline · saved on this device',conflict:'Choose which data to keep (see below).',error:'Sync paused. '+(SY.err?SY.err+' ':'')+'Changes are kept on this device.'}[SY.state]||'';tag.classList.toggle('warn',!!tag.textContent);
   if(SY.state==='error'&&!document.getElementById('syretry')){const b=document.createElement('button');b.id='syretry';b.type='button';b.className='btn small';b.textContent='Retry sync';b.style.marginLeft='8px';b.onclick=()=>location.reload();tag.appendChild(b)}
 }
 function sySet(st,err){SY.state=st;SY.err=err||'';syUI();if(typeof renderNotice==='function'){renderNotice()}}

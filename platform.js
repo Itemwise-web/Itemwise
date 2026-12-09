@@ -406,12 +406,12 @@ html.iwp-lock,html.iwp-lock body{overflow:hidden}
     const themes = '<div class="iws-themes" role="group" aria-label="Theme">' + Object.keys(THEMES).map(k => '<button type="button" class="iws-th" data-pref="theme" data-val="' + k + '" aria-pressed="' + (prefs.theme === k) + '"><span class="iws-prev" style="' + prevOf(k) + '">' + barOf(k) + '</span>' + THEMES[k][0] + '</button>').join('') + '</div>';
     const dots = '<div class="iws-dots" role="group" aria-label="Accent color">' + Object.keys(ACCENTS).map(k => '<button type="button" class="iws-dot" data-pref="accent" data-val="' + k + '" aria-pressed="' + (prefs.accent === k) + '" aria-label="' + ACCENTS[k][0] + '" title="' + ACCENTS[k][0] + '" style="background:' + ACCENTS[k][1] + '"></button>').join('') + '</div>';
     const row = (id, t, hint, cls) => '<button type="button" id="' + id + '" class="iws-row' + (cls ? ' ' + cls : '') + '">' + t + (hint ? '<span>' + hint + '</span>' : '<span>›</span>') + '</button>';
-    const usage = acct.ai_enabled ? 'Claude uses this month (receipt reads and questions): <b>' + (acct.used || 0) + '</b> of ' + acct.ai_monthly_cap : 'Claude features (receipt reading, Ask Itemwise, the budget builder) are not turned on for this account yet.';
+    const usage = acct.ai_enabled ? 'AI uses this month (receipts and questions): <b>' + (acct.used || 0) + '</b> of ' + acct.ai_monthly_cap : 'AI features (receipt reading, Ask Itemwise, Build my budget) are not turned on for this account yet.';
     const h =
       '<section class="iws"><h4>Appearance</h4><div class="iws-card"><div class="iws-lbl">Theme</div>' + themes + '<div class="iws-lbl">Accent color</div>' + dots + '</div></section>' +
       '<section class="iws"><h4>Layout</h4><div class="iws-card">' + seg('Text size', 'size', [['normal', 'Normal'], ['large', 'Large'], ['xl', 'Largest']]) + seg('Spacing', 'density', [['comfortable', 'Comfortable'], ['compact', 'Compact']]) + seg('Page width on bigger screens', 'width', [['standard', 'Standard'], ['wide', 'Wide']]) + '</div></section>' +
       notifyHTML() +
-      '<section class="iws"><h4>App</h4><div class="iws-card list">' + row('iw-set-how', 'How it works', 'Tour') + (hh.unavailable ? '' : row('iw-set-hh', hh.role === 'member' ? 'Shared budget' : 'Household', 'Share with your spouse')) + row('iw-set-refresh', 'Refresh the app', 'Newest version') + (acct.is_admin ? row('iw-set-admin', 'Admin: Claude access and suggestions') : '') + '</div><p class="iws-meta">On the home screen app you can also pull down from the top to refresh.</p></section>' +
+      '<section class="iws"><h4>App</h4><div class="iws-card list">' + row('iw-set-how', 'How it works', 'Tour') + (hh.unavailable ? '' : row('iw-set-hh', hh.role === 'member' ? 'Shared budget' : 'Household', 'Share with your spouse')) + row('iw-set-refresh', 'Refresh the app', 'Newest version') + row('iw-set-priv', 'Privacy & AI') + (acct.is_admin ? row('iw-set-admin', 'Admin: AI access and suggestions') : '') + '</div><p class="iws-meta">On the home screen app you can also pull down from the top to refresh.</p></section>' +
       '<section class="iws"><h4>Account</h4><div class="iws-card"><div style="font-size:15px;word-break:break-all">' + esc(acct.email) + '</div><div class="iws-meta">' + usage + '</div><div class="iws-meta"><b>Billing:</b> there is nothing to pay. Itemwise has no subscription or charges.</div></div><div class="iws-card list" style="margin-top:8px">' + row('iw-set-out', 'Sign out', ' ', 'iws-out') + '</div></section>';
     const o = panel(h, 'Settings');
     o.querySelectorAll('[data-pref]').forEach(b => b.onclick = () => {
@@ -428,6 +428,7 @@ html.iwp-lock,html.iwp-lock body{overflow:hidden}
     };
     o.querySelectorAll('[data-nk]').forEach(c => c.onchange = () => setPref(c.dataset.nk, c.checked ? 'on' : 'off'));
     o.querySelector('#iw-set-refresh').onclick = () => { closePanel(); hardRefresh(); };
+    o.querySelector('#iw-set-priv').onclick = () => { closePanel(); location.hash = 'more'; setTimeout(() => { const e = document.getElementById('privacy'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150); };
     const hb = o.querySelector('#iw-set-hh'); if (hb) hb.onclick = () => { closePanel(); showHousehold(); };
     o.querySelector('#iw-set-how').onclick = () => { closePanel(); walkthrough(true); };
     const ab = o.querySelector('#iw-set-admin'); if (ab) ab.onclick = () => { location.href = 'admin.html'; };
