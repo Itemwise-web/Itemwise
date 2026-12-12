@@ -2484,7 +2484,7 @@ function plAIPrompt(sum0,saveC,goals){
 ${JSON.stringify(Object.assign(sum0,{plan_starts:s0,plan_ends:e0,can_put_toward_saving:saveC/100,needed_each_month_to_finish_on_time:plNeed(goals)/100}))}
 
 Rules:
-- Give an amount for EVERY category in "categories", even if it stays the same.
+- In "budget", list only the categories whose monthly amount changes. Any category you leave out stays at its planned amount.
 - Keep every "fixed bill" category at its planned amount unless the person's notes say it changes.
 - First decide how much to save each month (recommended_monthly_saving). can_put_toward_saving is what the person can set aside without changing anything else. needed_each_month_to_finish_on_time is what the goals need.
   - If they can put aside enough, recommend what the goals need (a little more is fine) and change as little else as possible.
@@ -2497,7 +2497,7 @@ Rules:
 - Keep reasons short and specific to their numbers. Budgeting math only: never name investments or products.
 
 Reply with ONLY one JSON object, no other text:
-{"recommended_monthly_saving":number,"recommendation":"one plain sentence: how much to save and where the money comes from","cuts":[{"category":"exact name","amount":new monthly amount,"why":"short reason"}],"summary":"two or three plain sentences","budget":[{"category":"exact name","amount":number,"why":"short reason, or empty if unchanged"}],"goals":[{"i":goal index,"monthly":number}],"adjustments":[{"month":"YYYY-MM","category":"exact name","amount":number,"why":"short reason"}],"tips":["short tip","short tip"]}`;
+{"recommended_monthly_saving":number,"recommendation":"one plain sentence: how much to save and where the money comes from","cuts":[{"category":"exact name","amount":new monthly amount,"why":"short reason"}],"summary":"two or three plain sentences","budget":[{"category":"exact name","amount":number,"why":"short reason"}],"goals":[{"i":goal index,"monthly":number}],"adjustments":[{"month":"YYYY-MM","category":"exact name","amount":number,"why":"short reason"}],"tips":["short tip","short tip"]}`;
 }
 async function plAIRun(){
   plSync();plAISync();
@@ -2515,10 +2515,12 @@ async function plAIRun(){
     const recC=Number.isFinite(rec)&&rec>0&&(!inc0||rec<inc0)?r5(rec):saveC;
     const b=plAINormalize(r,goals,recC);if(!b)throw {code:'empty'};b.ded=saveC;b.rec=String(r&&r.recommendation||'').slice(0,240);
     pl.ai=b;
-  }catch(e){if(!pl||pl.ctl!==ctl)return;pl.aiErr=e&&e.code==='cancelled'?'':e&&e.code==='not_granted'?'Itemwise needs your OK for this. Try again and allow it when asked.':e&&e.code==='rate_limited'?'Too many requests just now. Wait a minute and try again.':'Itemwise could not build a budget this time. Try again.'}
+  }catch(e){if(!pl||pl.ctl!==ctl)return;pl.aiErr=e&&e.code==='cancelled'?'':e&&e.code==='not_granted'?'Itemwise needs your OK for this. Try again and allow it when asked.':e&&e.code==='rate_limited'?'Too many requests just now. Wait a minute and try again.':e&&(e.code==='truncated'||e.code==='invalid_json'||e.code==='empty')?'Itemwise’s answer came back incomplete. Tap Build my budget to try again.':'Itemwise could not build a budget this time. Try again.'}
   if(pl&&pl.ctl===ctl){pl.busy=false;pl.ctl=null;render()}
 }
 function plAINormalize(r,goals,saveC){
+  if(r&&r.budget&&!Array.isArray(r.budget)&&typeof r.budget==='object')r.budget=Object.keys(r.budget).map(k=>{const v=r.budget[k];return typeof v==='object'&&v?{category:k,...v}:{category:k,amount:v}});
+  if(r&&!r.budget&&Array.isArray(r.cuts))r.budget=[];
   if(!r||!Array.isArray(r.budget))return null;
   const cur=planFor(todayKey).budgets,inc=sum((planFor(todayKey).income||[]).map(i=>i.cents||0));
   const vis=S.cats.filter(c=>!catHidden(c,todayKey)),fixed=c=>isNoPace(groupOf(c))&&!isSav(groupOf(c));
@@ -2710,7 +2712,7 @@ async function askRun(q){
     const kc=keepCats(),vis=S.cats.filter(c=>!catHidden(c,todayKey)&&!isNoPace(groupOf(c))),hi=ymAdd(todayKey,12),ch=[];
     (Array.isArray(r&&r.changes)?r.changes:[]).slice(0,6).forEach(x=>{const c=x&&x.category,m=String(x&&x.month||todayKey),v=Math.round(Number(x&&x.amount)*100);if(!vis.includes(c)||m<todayKey||m>hi||!/^\d{4}-\d{2}$/.test(m)||!Number.isFinite(v)||v<0)return;const from=planFor(m).budgets[c]||0;if(v===from||(kc.has(c)&&v<from))return;ch.push({m,c,v,from,why:String(x.why||'').slice(0,120),done:false})});
     ask={q,answer:String(r&&r.answer||'').slice(0,900),ch,id:Date.now()};
-  }catch(e){if(!ask||ask.ctl!==ctl)return;ask={q,err:e&&e.code==='cancelled'?'':e&&e.code==='not_granted'?'Itemwise needs your OK for this. Try again and allow it when asked.':e&&e.code==='rate_limited'?'Too many questions just now. Wait a minute and try again.':'Itemwise could not answer this time. Try again.'}}
+  }catch(e){if(!ask||ask.ctl!==ctl)return;ask={q,err:e&&e.code==='cancelled'?'':e&&e.code==='not_granted'?'Itemwise needs your OK for this. Try again and allow it when asked.':e&&e.code==='rate_limited'?'Too many questions just now. Wait a minute and try again.':e&&(e.code==='truncated'||e.code==='invalid_json')?'The answer came back incomplete. Try asking again.':'Itemwise could not answer this time. Try again.'}}
   render();
 }
 function askApply(i){

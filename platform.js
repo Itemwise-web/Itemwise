@@ -663,10 +663,14 @@ html.iwp-lock,html.iwp-lock body{overflow:hidden}
     if (!blob) throw codeErr('image_rejected');
     return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = () => rej(codeErr('image_rejected')); fr.readAsDataURL(blob); });
   }
-  function parseJson(t) {
-    const x = String(t || '').replace(/```json|```/g, '').trim(); if (!x) throw codeErr('empty_completion');
+  /* Claude's answer as JSON. Small slips (code fences, curly quotes, trailing commas) are repaired. */
+  function parseJson(t, stop) {
+    const x = String(t || '').replace(/```(?:json)?/gi, '').trim(); if (!x) throw codeErr('empty_completion');
     const a = x.indexOf('{'), b = x.lastIndexOf('}');
-    try { return JSON.parse(x.slice(a, b + 1)); } catch (e) { throw codeErr('invalid_json'); }
+    if (a < 0 || b < a) throw codeErr(stop === 'max_tokens' ? 'truncated' : 'invalid_json');
+    const raw = x.slice(a, b + 1);
+    for (const f of [s => s, s => s.replace(/[\u201c\u201d]/g, '"').replace(/,\s*([}\]])/g, '$1')]) { try { return JSON.parse(f(raw)); } catch (e) {} }
+    throw codeErr(stop === 'max_tokens' ? 'truncated' : 'invalid_json');
   }
   function makeSample() {
     const fn = async () => { throw codeErr('images_unavailable'); };
@@ -696,7 +700,7 @@ html.iwp-lock,html.iwp-lock body{overflow:hidden}
       let body = {}; try { body = await r.json(); } catch (e) {}
       if (r.status === 413) throw codeErr('too_big');
       if (!r.ok) throw codeErr(body.code || 'upstream_error');
-      return parseJson(body.text);
+      return parseJson(body.text, body.stop);
     };
     return fn;
   }
