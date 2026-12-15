@@ -432,8 +432,10 @@ table.prev td.r,table.prev th.r{text-align:right}
 /* Interactive charts, chart views, add/remove inside the category popup */
 .centry{grid-template-columns:54px minmax(0,1fr) auto auto;align-items:center}
 .centry .cx{padding:2px 8px;font-size:12px}
-.centry{grid-template-columns:54px minmax(0,1fr) auto auto}.centry .cbtns{display:flex;gap:4px;flex-wrap:nowrap}.centry .cmove{grid-column:1/-1}
-@media (max-width:560px){.centry{grid-template-columns:54px minmax(0,1fr) auto}.centry .cbtns{grid-column:2/-1;justify-content:flex-start}}
+.centry{grid-template-columns:54px minmax(0,1fr) auto auto}
+.cact{width:auto;max-width:110px;padding:3px 6px;font-size:12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.movenote{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--accent-soft);border-radius:12px;padding:10px 12px;margin:10px 0 0;font-size:14px}
+@media (max-width:560px){.centry{grid-template-columns:48px minmax(0,1fr) auto auto;gap:6px}.cact{max-width:86px}}
 .cadd{margin:10px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .cadd b{display:block;margin-bottom:6px;font-size:13.5px}
 .cadd .addgrid{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
@@ -1012,7 +1014,7 @@ const today=new Date(),todayKey=today.getFullYear()+'-'+String(today.getMonth()+
 const daysIn=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
 const monthShort=m=>new Date(m+'-01T12:00:00Z').toLocaleDateString('en-US',{month:'short',timeZone:'UTC'});
 const todayISO=todayKey+'-'+String(today.getDate()).padStart(2,'0');
-let moveId=null,addOpen=false,noteId=null,addF={date:todayISO,desc:'',amt:'',type:'out',cat:'',note:'',pend:false};
+let moveId=null,lastMove=null,addOpen=false,noteId=null,addF={date:todayISO,desc:'',amt:'',type:'out',cat:'',note:'',pend:false};
 let editRow=null,gDelAsk=null,renaming=null,expandedG=new Set(),collapsedG=new Set(),bankDel=null,editAcct=null,holdOpen=null,dashEdit=false,goalEdit=null,yearOpen=false,yearY=0,goalPanel=null,editInc=null,logInc=null,dispAsk=null,dispEdit=false,dsplit=null,arrange=false,delAsk=null,showInc=false,colG=new Set(),catDescOpen=null,openCats=new Set();
 let editB=null,showEmpty=false,showTbl=false,actFilter='all',menuId=null,lcData=null,lcPin=null,wsel=null,wdrill=null;
 let histOpen=null,settleOpen=false,view='activity',openId=null,draft=null,curMonth=null,imp=null,qText='',actAll=false,panelExtra=null,delId=null,wipe=false,backupText='',toastTimer=null,uid=0;
@@ -1591,6 +1593,8 @@ function moveHTML(t,from,part){
     ${canRemember?`<label class="cmover"><input type="checkbox" id="mv-rem"${r&&r.cat===from?' checked':''}> File future ${esc(niceName(t.desc))} charges there too</label>`:''}
     <div class="actions"><button class="btn small primary" type="button" data-act="movego" data-id="${t.id}" data-from="${esc(from)}">Move</button><button class="btn small" type="button" data-act="movecancel">Cancel</button></div></div>`;
 }
+/* after a move, offer once to file that store's future charges in the new category */
+function rememberAsk(){const t=find(lastMove.id);return `<div class="movenote" role="status"><span>Moved <b>${esc(niceName(t.desc))}</b> to ${esc(lastMove.to)}. File its future charges there too?</span><span class="actions"><button class="btn small primary" type="button" data-act="moverem">Yes</button><button class="btn small" type="button" data-act="movenorem">No</button></span></div>`}
 function moveCharge(id,from,to){
   const t=find(id);if(!t||!to||to===from||!S.cats.includes(to))return;
   const snap=snapshot(),rem=$('#mv-rem');
@@ -1607,7 +1611,7 @@ function moveCharge(id,from,to){
     if(ex&&ex.mode==='cat'){ex.cat=to;msg+=` Future charges go to ${to} too.`}
     else if(p&&!ex){S.rules.push({id:++S.seq,pattern:p,mode:'cat',cat:to});msg+=` Future charges go to ${to} too.`}
   }
-  moveId=null;commit();toast(msg,snap);
+  moveId=null;lastMove=(!whole||t.cents<=0||isP2P(t.desc)||(matchRule(t.desc,S.rules)||{}).cat===to)?null:{id,to};commit();toast(msg,snap);
 }
 function assign(id,cat){
   const snap=snapshot();
@@ -2029,7 +2033,7 @@ function viewBudgets(){
     });
     es.sort((x,y)=>y.t.date.localeCompare(x.t.date)||y.t.id-x.t.id);
     if(!es.length)return `<div class="catlist">${cset}${addBox}<p class="meta" style="margin:2px 0">Nothing in ${esc(c)} for ${monthLabel(curMonth)} yet.</p></div>`;
-    return `<div class="catlist">${cset}${addBox}${es.map(e=>`<div class="centry" role="listitem"><span class="cd">${fd(e.t.date)}</span><span class="cn">${esc(niceName(e.t.desc))}${e.part?`<em> · part of ${fmt(e.t.cents)}</em>`:''}${e.pending?'<em> · waiting for review</em>':''}${e.t.pending?'<em> · pending at the bank</em>':(e.t.entered?'<em> · added by hand</em>':'')}${noteId===e.t.id?noteEditHTML(e.t):(e.t.note?`<div class="tnote">${esc(e.t.note)}</div>`:'')}</span><span class="mono ca">${fmt(e.cents)}</span><span class="cbtns"><button class="btn small ghost cx" type="button" data-act="moveopen" data-id="${e.t.id}" aria-expanded="${moveId===e.t.id}" aria-label="Move ${esc(niceName(e.t.desc))} to another category">Move</button><button class="btn small ghost cx" type="button" data-act="noteopen" data-id="${e.t.id}" aria-label="${e.t.note?'Edit':'Add'} description for ${esc(niceName(e.t.desc))}">${e.t.note?'Edit note':'Note'}</button><button class="btn small ghost cx" type="button" data-act="catrm" data-id="${e.t.id}" title="${e.part?'Removes the whole charge, not just this part':'Remove this charge'}" aria-label="Remove ${esc(niceName(e.t.desc))} ${fmt(e.cents)}">Remove</button></span>${moveId===e.t.id?moveHTML(e.t,c,e.part):''}</div>`).join('')}</div>`;
+    return `<div class="catlist">${cset}${addBox}${es.map(e=>`<div class="centry" role="listitem"><span class="cd">${fd(e.t.date)}</span><span class="cn">${esc(niceName(e.t.desc))}${e.part?`<em> · part of ${fmt(e.t.cents)}</em>`:''}${e.pending?'<em> · waiting for review</em>':''}${e.t.pending?'<em> · pending at the bank</em>':(e.t.entered?'<em> · added by hand</em>':'')}${noteId===e.t.id?noteEditHTML(e.t):(e.t.note?`<div class="tnote">${esc(e.t.note)}</div>`:'')}</span><span class="mono ca">${fmt(e.cents)}</span><select class="cact" data-cact="${e.t.id}" data-from="${esc(c)}" aria-label="Options for ${esc(niceName(e.t.desc))} ${fmt(e.cents)}"><option value="" selected>Options</option><optgroup label="${e.part?'Move this part to':'Move to'}">${S.cats.filter(x=>x!==c&&!catHidden(x,tmo(e.t))).map(x=>`<option value="mv:${esc(x)}">${esc(x)}</option>`).join('')}</optgroup><optgroup label="More"><option value="note">${e.t.note?'Edit note':'Add a note'}</option><option value="remove">${e.part?'Remove whole charge':'Remove charge'}</option></optgroup></select>${lastMove&&lastMove.id===e.t.id?'':''}</div>`).join('')}</div>${lastMove&&S.cats.includes(lastMove.to)&&find(lastMove.id)?rememberAsk():''}`;
   };
   const catList=()=>'';
   if(openCats.size){const c0=[...openCats][0];if(S.cats.includes(c0))panelExtra={key:'cat'+c0,title:c0,html:catListBody(c0)+`<div class="actions"><button class="btn primary" type="button" data-act="panelclose">Done</button></div>`}}
@@ -3605,7 +3609,7 @@ document.addEventListener('click',e=>{
     case 'undo':{if(undoSnap){S=JSON.parse(undoSnap);undoSnap=null;closeEditor();save();render();toast('Undone.')}break}
     case 'editbudget':editB=b.dataset.name;render();{const i=$('#bedit');if(i){i.focus();i.select()}}break;
     case 'toggleempty':showEmpty=!showEmpty;render();break;
-    case 'togcat':{const n=b.dataset.name;if(openCats.has(n))openCats=new Set();else{openCats=new Set([n]);goalEdit=null}catDescOpen=null;render();break}
+    case 'togcat':{lastMove=null;const n=b.dataset.name;if(openCats.has(n))openCats=new Set();else{openCats=new Set([n]);goalEdit=null}catDescOpen=null;render();break}
     case 'catinfo':{const n=b.dataset.name;openCats=new Set([n]);goalEdit=null;catDescOpen=n;if(view!=='budgets')goView('budgets');else render();break}
     case 'setuptoggle':S.setupHidden=!S.setupHidden;commit();break;
     case 'tgroup':{const g=b.dataset.g,st=stats();const cs=(groupedCats().find(x=>x[0]===g)||[g,[]])[1],gp=sum(cs.map(c=>(planFor(curMonth).budgets||{})[c]||0)),gs=sum(cs.map(c=>st.spent[c]||0));
@@ -3764,6 +3768,8 @@ document.addEventListener('click',e=>{
       const nx=$('#ca-desc');if(nx)nx.focus();break}
     case 'moveopen':moveId=moveId===id?null:id;noteId=null;render();break;
     case 'movecancel':moveId=null;render();break;
+    case 'moverem':{if(!lastMove)break;const t=find(lastMove.id),to=lastMove.to;lastMove=null;if(t){const snap=snapshot(),p=merchantKey(t.desc),ex=S.rules.find(r=>r.pattern===p)||matchRule(t.desc,S.rules);if(ex&&ex.mode==='cat')ex.cat=to;else if(p&&!ex)S.rules.push({id:++S.seq,pattern:p,mode:'cat',cat:to});commit();toast(`Future ${niceName(t.desc)} charges go to ${to}.`,snap)}break}
+    case 'movenorem':lastMove=null;render();break;
     case 'movego':moveCharge(id,b.dataset.from,($('#mv-cat')||{}).value);break;
     case 'catrm':{const t=find(id);if(t){const snap=snapshot();if(!t.entered){S.dismissed=S.dismissed||[];S.dismissed.push({date:t.date,desc:t.desc,cents:t.cents})}S.txs=S.txs.filter(x=>x.id!==id);commit();toast(`Removed ${niceName(t.desc)} (${fmt(t.cents)}).`+(t.entered?'':' It will not come back if you import the same file.'),snap)}break}
     case 'store':qText=b.dataset.name;actAll=true;actFilter='all';render();window.scrollTo(0,0);break;
@@ -3905,6 +3911,11 @@ document.addEventListener('change',e=>{
   if(id==='restorefile'){const f=el.files&&el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>restoreFrom(String(r.result));r.readAsText(f);return}
   if(id==='sc-cam'||id==='sc-pick'){const fs=[...(el.files||[])];el.value='';if(fs.length){trayAdd(scanTray,fs);render()}return}
   if(id==='ed-cam'||id==='ed-pick'){const fs=[...(el.files||[])];el.value='';if(fs.length&&draft){trayAdd(draft.photos||(draft.photos=[]),fs);draft.scan=null;render()}return}
+  if(el.dataset&&el.dataset.cact){const tid=+el.dataset.cact,v=el.value,from=el.dataset.from;el.value='';if(!v)return;
+    if(v.startsWith('mv:'))moveCharge(tid,from,v.slice(3));
+    else if(v==='note'){noteId=tid;menuId=null;lastMove=null;render()}
+    else if(v==='remove'){const t=find(tid);if(t){const snap=snapshot();if(!t.entered){S.dismissed=S.dismissed||[];S.dismissed.push({date:t.date,desc:t.desc,cents:t.cents})}S.txs=S.txs.filter(x=>x.id!==tid);lastMove=null;commit();toast(`Removed ${niceName(t.desc)} (${fmt(t.cents)}).`+(t.entered?'':' It will not come back if you import the same file.'),snap)}}
+    return}
   if(/^pl-k-\d+$/.test(id)&&pl){plSync();plAISync();const g=pl.goals[+id.slice(5)];if(g)g.cat=g.kind==='debt'?plDebtCat():plSaveCat();render();return}
   if(id==='rcimgs'){const fs=[...(el.files||[])];el.value='';if(fs.length)rcRun(fs.map(f=>({name:f.name||'Receipt photo',files:[f]})));return}
   if(d.gcat){const t=find(+d.gcat);if(t)t.allocations=[{cat:el.value,cents:t.cents}];commit();return}
