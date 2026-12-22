@@ -2393,7 +2393,7 @@ function setupHTML(){
   }
   const bank=window.iwBank&&window.iwBank.available&&window.iwBank.state&&window.iwBank.state.enabled;
   const P=window.iwPremium,offer=premAvail()&&P.state,pr=offer&&P.state.prices,tr=offer&&!(P.state.plan&&P.state.plan.trial_used)&&P.state.trial_days>0;
-  const premCard=offer?`<div class="swprem"><div class="swprem-h"><b>✦ Itemwise Premium</b><span class="meta">${tr?`${P.state.trial_days} days free, then `:''}$${(pr.month/100).toFixed(2).replace(/\.00$/,'')}/month</span></div><p class="meta" style="margin:4px 0 8px">Connect your bank so charges come in on their own, scan receipts, and ask Itemwise for help with your budget. Cancel anytime in Settings.</p><button class="btn primary" type="button" data-act="swprem">${tr?'Start free trial':'Go Premium'}</button></div>`:'';
+  const premCard=offer?`<div class="swprem"><div class="swprem-h"><b>✦ Itemwise Premium</b><span class="meta">${tr?`${P.state.trial_days} days free, then `:''}$${(pr.month/100).toFixed(2).replace(/\.00$/,'')}/month</span></div><p class="meta" style="margin:4px 0 8px">Connect your bank so charges come in on their own, scan receipts, and ask Itemwise for help with your budget. One plan covers everyone sharing your budget. Cancel anytime in Settings.</p><button class="btn primary" type="button" data-act="swprem">${tr?'Start free trial':'Go Premium'}</button></div>`:'';
   return `<section class="card swcard">${head}<h2>Bring in your spending</h2><p class="meta">Your budget is ready. Now add what you spend, so Itemwise can track it.</p>${premCard}
     <div class="swopts">
       ${bank?`<button class="sbtn" type="button" data-act="swdone" data-next="bank"><b>🏦 Connect your bank</b><span>New charges come in on their own</span></button>`:''}
