@@ -313,6 +313,13 @@ html.iwp-lock,html.iwp-lock body{overflow:hidden}
 .iws-sw[aria-checked="true"]{background:var(--accent)}.iws-sw[aria-checked="true"] i{left:23px}
 .iws-ck{display:flex;align-items:center;gap:10px;padding:8px 2px;font-size:15px}.iws-ck input{width:20px;height:20px;accent-color:var(--accent)}
 .iws-note{background:var(--accent-soft);color:var(--ink);padding:10px 12px;border-radius:10px;font-size:14px}
+.iws-plan{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}.iws-plan b{font-size:16px}
+.iws-badge{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:700}
+.iws-badge.free{background:var(--line);color:var(--ink)}
+.iws-perks{margin:8px 0 4px;padding-left:20px;font-size:14px}.iws-perks li{margin:3px 0}
+.iws-pbtn{display:block;width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:15px;font-weight:600;cursor:pointer;text-align:center}
+.iws-pbtn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.iws-pbtn small{display:block;font-weight:400;font-size:12.5px;opacity:.85}
+.iws-pbtn[disabled]{opacity:.6;cursor:wait}
 #iw-off{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:9500;background:var(--ink);color:var(--bg);padding:7px 14px;border-radius:999px;font:600 13px var(--font-body,Inter,system-ui,sans-serif);box-shadow:0 4px 14px rgba(0,0,0,.25)}
 `;
   function ensurePrefCss() { if (!document.getElementById('iw-prefs-css')) { const st = document.createElement('style'); st.id = 'iw-prefs-css'; st.textContent = PREF_CSS; document.head.appendChild(st); } }
@@ -379,8 +386,10 @@ html.iwp-lock,html.iwp-lock body{overflow:hidden}
     const out = { email: session.user.email || '' };
     try {
       const m = new Date().toISOString().slice(0, 7);
-      const p = await sb.from('profiles').select('is_admin,ai_enabled,ai_monthly_cap').eq('id', session.user.id).maybeSingle();
+      const p = await sb.from('profiles').select('is_admin,ai_enabled,ai_monthly_cap,plaid_enabled,sub_status,premium_until').eq('id', session.user.id).maybeSingle();
       if (p && p.data) Object.assign(out, p.data);
+      out.premium = premActive(out);
+      if (out.premium) { const bs = await sb.from('billing_settings').select('premium_ai_cap').eq('id', 1).maybeSingle(); out.ai_monthly_cap = Math.max(out.ai_monthly_cap || 0, (bs.data && bs.data.premium_ai_cap) || 30); }
       const u = await sb.from('ai_usage').select('count').eq('user_id', session.user.id).eq('month', m).maybeSingle();
       out.used = (u && u.data && u.data.count) || 0;
     } catch (e) {}
@@ -406,13 +415,14 @@ html.iwp-lock,html.iwp-lock body{overflow:hidden}
     const themes = '<div class="iws-themes" role="group" aria-label="Theme">' + Object.keys(THEMES).map(k => '<button type="button" class="iws-th" data-pref="theme" data-val="' + k + '" aria-pressed="' + (prefs.theme === k) + '"><span class="iws-prev" style="' + prevOf(k) + '">' + barOf(k) + '</span>' + THEMES[k][0] + '</button>').join('') + '</div>';
     const dots = '<div class="iws-dots" role="group" aria-label="Accent color">' + Object.keys(ACCENTS).map(k => '<button type="button" class="iws-dot" data-pref="accent" data-val="' + k + '" aria-pressed="' + (prefs.accent === k) + '" aria-label="' + ACCENTS[k][0] + '" title="' + ACCENTS[k][0] + '" style="background:' + ACCENTS[k][1] + '"></button>').join('') + '</div>';
     const row = (id, t, hint, cls) => '<button type="button" id="' + id + '" class="iws-row' + (cls ? ' ' + cls : '') + '">' + t + (hint ? '<span>' + hint + '</span>' : '<span>›</span>') + '</button>';
-    const usage = acct.ai_enabled ? 'AI uses this month (receipts and questions): <b>' + (acct.used || 0) + '</b> of ' + acct.ai_monthly_cap : 'AI features (receipt reading, Ask Itemwise, Build my budget) are not turned on for this account yet.';
+    await premLoad();
+    const usage = (acct.ai_enabled || acct.premium) ? 'AI uses this month (receipts and questions): <b>' + (acct.used || 0) + '</b> of ' + acct.ai_monthly_cap : (premOn() ? 'AI features (receipt reading, Ask Itemwise, Build my budget) come with Premium.' : 'AI features (receipt reading, Ask Itemwise, Build my budget) are not turned on for this account yet.');
     const h =
       '<section class="iws"><h4>Appearance</h4><div class="iws-card"><div class="iws-lbl">Theme</div>' + themes + '<div class="iws-lbl">Accent color</div>' + dots + '</div></section>' +
       '<section class="iws"><h4>Layout</h4><div class="iws-card">' + seg('Text size', 'size', [['normal', 'Normal'], ['large', 'Large'], ['xl', 'Largest']]) + seg('Spacing', 'density', [['comfortable', 'Comfortable'], ['compact', 'Compact']]) + seg('Page width on bigger screens', 'width', [['standard', 'Standard'], ['wide', 'Wide']]) + '</div></section>' +
       notifyHTML() +
-      '<section class="iws"><h4>App</h4><div class="iws-card list">' + row('iw-set-how', 'How it works', 'Tour') + (hh.unavailable ? '' : row('iw-set-hh', hh.role === 'member' ? 'Shared budget' : 'Household', 'Share with your spouse')) + row('iw-set-refresh', 'Refresh the app', 'Newest version') + row('iw-set-priv', 'Privacy & AI') + (acct.is_admin ? row('iw-set-admin', 'Admin: AI access and suggestions') : '') + '</div><p class="iws-meta">On the home screen app you can also pull down from the top to refresh.</p></section>' +
-      '<section class="iws"><h4>Account</h4><div class="iws-card"><div style="font-size:15px;word-break:break-all">' + esc(acct.email) + '</div><div class="iws-meta">' + usage + '</div><div class="iws-meta"><b>Billing:</b> there is nothing to pay. Itemwise has no subscription or charges.</div></div><div class="iws-card list" style="margin-top:8px">' + row('iw-set-out', 'Sign out', ' ', 'iws-out') + '</div></section>';
+      '<section class="iws"><h4>App</h4><div class="iws-card list">' + row('iw-set-how', 'How it works', 'Tour') + (hh.unavailable ? '' : row('iw-set-hh', hh.role === 'member' ? 'Shared budget' : 'Household', 'Share with your spouse')) + row('iw-set-refresh', 'Refresh the app', 'Newest version') + row('iw-set-priv', 'Privacy & AI') + (acct.is_admin ? row('iw-set-admin', 'Admin: people, Premium and suggestions') : '') + '</div><p class="iws-meta">On the home screen app you can also pull down from the top to refresh.</p></section>' +
+      '<section class="iws"><h4>Account</h4><div class="iws-card"><div style="font-size:15px;word-break:break-all">' + esc(acct.email) + '</div><div class="iws-meta">' + usage + '</div>' + planHTML(acct) + '</div><div class="iws-card list" style="margin-top:8px">' + row('iw-set-out', 'Sign out', ' ', 'iws-out') + '</div></section>';
     const o = panel(h, 'Settings');
     o.querySelectorAll('[data-pref]').forEach(b => b.onclick = () => {
       setPref(b.dataset.pref, b.dataset.val);
@@ -431,6 +441,7 @@ html.iwp-lock,html.iwp-lock body{overflow:hidden}
     o.querySelector('#iw-set-priv').onclick = () => { closePanel(); location.hash = 'more'; setTimeout(() => { const e = document.getElementById('privacy'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150); };
     const hb = o.querySelector('#iw-set-hh'); if (hb) hb.onclick = () => { closePanel(); showHousehold(); };
     o.querySelector('#iw-set-how').onclick = () => { closePanel(); walkthrough(true); };
+    wirePlan(o);
     const ab = o.querySelector('#iw-set-admin'); if (ab) ab.onclick = () => { location.href = 'admin.html'; };
     o.querySelector('#iw-set-out').onclick = () => { closePanel(); const x = document.getElementById('iw-out'); if (x) x.click(); };
   }
@@ -466,10 +477,114 @@ html.iwp-lock,html.iwp-lock body{overflow:hidden}
   }
 
 
+  /* ---- Premium: people start, switch and cancel on their own through Stripe; the server turns Premium on and off ---- */
+  const premActive = p => !!p && ['trialing', 'active', 'past_due'].includes(p.sub_status) && (!p.premium_until || Date.parse(p.premium_until) > Date.now() - 3 * 864e5);
+  const prem = { loaded: false, configured: false, open: false, mode: 'test', prices: { month: 499, year: 4900 }, trial_days: 14, plan: { premium: false }, busy: false };
+  async function billCall(action, body) {
+    try {
+      const r = await fetch(cfg.SUPABASE_URL + '/functions/v1/billing', { method: 'POST', headers: { 'content-type': 'application/json', apikey: cfg.SUPABASE_ANON_KEY, authorization: 'Bearer ' + (session && session.access_token) }, body: JSON.stringify(Object.assign({ action }, body || {})) });
+      let data = {}; try { data = await r.json(); } catch (e) {}
+      return { ok: r.ok, status: r.status, data };
+    } catch (e) { return { ok: false, status: 0, data: { code: 'network' } }; }
+  }
+  async function premLoad(action) {
+    if (prem.loaded && !action) return prem;
+    const r = await billCall(action || 'status');
+    if (r.ok) Object.assign(prem, r.data, { loaded: true });
+    try { if (window.iwPremiumRender) window.iwPremiumRender(); } catch (e) {}
+    return prem;
+  }
+  const premOn = () => prem.loaded && prem.configured && prem.open;
+  const usd = c => '$' + (c % 100 ? (c / 100).toFixed(2) : String(c / 100));
+  const longDate = iso => { try { return new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }); } catch (e) { return ''; } };
+  const PREM_ERR = { not_open: 'Premium is not open yet.', not_configured: 'Premium is not set up yet.', bad_key: 'The payment service key is not right. The site owner needs to fix it.', network: 'Could not reach the payment service. Check your internet and try again.', session_expired: 'Your sign-in expired. Sign in again.' };
+  function planHTML(acct) {
+    const given = !!(acct.ai_enabled && acct.plaid_enabled) && !acct.premium;
+    const pl = prem.plan || {};
+    if (acct.premium || pl.premium) {
+      const iv = pl.interval === 'year' ? 'Yearly' : pl.interval === 'month' ? 'Monthly' : '';
+      const when = pl.status === 'trialing' ? (pl.canceling ? 'Free trial ends ' : 'Free trial until ') + longDate(pl.until) + (pl.canceling ? '. You will not be charged.' : ', then ' + usd(pl.interval === 'year' ? prem.prices.year : prem.prices.month) + (pl.interval === 'year' ? ' a year.' : ' a month.'))
+        : pl.status === 'past_due' ? 'Your last payment did not go through. Update your card to keep Premium.'
+        : pl.canceling ? 'Canceled. Premium stays on until ' + longDate(pl.until) + '.' : 'Renews ' + longDate(pl.until) + '.';
+      return '<div class="iws-plan"><b>Premium</b><span class="iws-badge">' + (iv || 'On') + '</span></div><div class="iws-meta">' + esc(when) + '</div>' +
+        (pl.has_customer ? '<button type="button" class="iws-pbtn" id="iw-plan-manage">Manage plan<small>Switch monthly or yearly, update your card, or cancel</small></button>' : '');
+    }
+    if (given) return '<div class="iws-plan"><b>Premium</b><span class="iws-badge">Included</span></div><div class="iws-meta">Turned on for you by the site owner. Nothing to pay.</div>';
+    if (!premOn()) return acct.is_admin && prem.loaded && !prem.configured ? '<div class="iws-meta"><b>Premium:</b> not connected to Stripe yet. Add the Stripe key in Supabase, then open Admin.</div>' : '';
+    const save = Math.round(100 - prem.prices.year / (prem.prices.month * 12) * 100), trial = !pl.trial_used && prem.trial_days > 0;
+    return '<div class="iws-plan"><b>Free plan</b><span class="iws-badge free">Free</span></div>' + premPitch() +
+      '<button type="button" class="iws-pbtn pri" data-plan="month">' + (trial ? 'Try ' + prem.trial_days + ' days free' : 'Go Premium monthly') + '<small>' + (trial ? 'Then ' : '') + usd(prem.prices.month) + ' a month · cancel anytime</small></button>' +
+      '<button type="button" class="iws-pbtn" data-plan="year">' + (trial ? 'Try free, then yearly' : 'Go Premium yearly') + '<small>' + usd(prem.prices.year) + ' a year' + (save > 0 ? ' · save ' + save + '%' : '') + '</small></button>' +
+      (pl.has_customer ? '<button type="button" class="iws-pbtn" id="iw-plan-manage">Billing history</button>' : '') +
+      (prem.mode === 'test' ? '<div class="iws-meta">Test mode: no real money. Use card 4242 4242 4242 4242, any future date and any 3 digits.</div>' : '');
+  }
+  const premPitch = () => '<ul class="iws-perks"><li><b>Connect your bank</b>: charges come in on their own</li><li><b>Scan receipts</b> and split them by item</li><li><b>Ask Itemwise</b> and <b>Build my budget</b></li></ul><div class="iws-meta">Everything else stays free.</div>';
+  function wirePlan(o) {
+    o.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => premCheckout(b.dataset.plan, b));
+    const m = o.querySelector('#iw-plan-manage'); if (m) m.onclick = () => premManage(m);
+  }
+  const busyBtn = (b, t) => { if (b) { b.disabled = true; b.dataset.t = b.innerHTML; b.textContent = t; } };
+  const freeBtn = b => { if (b && b.dataset.t) { b.disabled = false; b.innerHTML = b.dataset.t; } };
+  async function premCheckout(interval, btn) {
+    if (prem.busy) return; prem.busy = true; busyBtn(btn, 'Opening checkout…');
+    const r = await billCall('checkout', { interval: interval === 'year' ? 'year' : 'month', return_url: location.origin + location.pathname });
+    prem.busy = false;
+    if (r.ok && r.data.url) { location.href = r.data.url; return; }
+    freeBtn(btn);
+    if (r.data.code === 'already_premium') { await premLoad('sync'); if (document.getElementById('iw-hh')) showSettings(); if (window.toast) window.toast('You already have Premium.'); return; }
+    const msg = PREM_ERR[r.data.code] || 'Could not open checkout. Try again.';
+    if (document.getElementById('iw-hh')) alertSheet(msg); else if (window.toast) window.toast(msg);
+  }
+  async function premManage(btn) {
+    busyBtn(btn, 'Opening…');
+    const r = await billCall('portal', { return_url: location.origin + location.pathname });
+    if (r.ok && r.data.url) { location.href = r.data.url; return; }
+    freeBtn(btn); alertSheet(PREM_ERR[r.data.code] || 'Could not open your billing page. Try again.');
+  }
+  /* the offer, opened from the app (setup, a locked feature) */
+  async function premOffer(why) {
+    await premLoad();
+    if (!premOn()) { if (window.toast) window.toast('Premium is not available yet.'); return; }
+    const acct = await accountInfo();
+    const o = panel((why ? '<p class="iws-note">' + esc(why) + '</p>' : '') + '<section class="iws"><div class="iws-card">' + planHTML(acct) + '</div></section>', 'Itemwise Premium');
+    wirePlan(o);
+  }
+  window.iwPremium = {
+    state: prem,
+    available: () => premOn(),
+    isPremium: () => !!(prem.plan && prem.plan.premium),
+    offer: premOffer,
+    checkout: interval => premCheckout(interval),
+    manage: () => premManage(),
+    refresh: () => premLoad('status'),
+  };
+  /* back from Stripe: ?billing=done (paid or trial started), cancel, or back (from the billing page) */
+  async function premReturn() {
+    const m = /[?&]billing=(done|cancel|back)/.exec(location.search);
+    let msg = ''; try { msg = sessionStorage.getItem('iw.premMsg') || ''; sessionStorage.removeItem('iw.premMsg'); } catch (e) {}
+    if (msg && window.toast) setTimeout(() => window.toast(msg), 900);
+    await premLoad();
+    if (!m) return;
+    const clear = () => { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} };
+    if (m[1] === 'cancel') { clear(); if (window.toast) window.toast('Checkout canceled. Nothing was charged.'); return; }
+    const was = !!(prem.plan && prem.plan.premium), wasCancel = !!(prem.plan && prem.plan.canceling), wasIv = prem.plan && prem.plan.interval;
+    for (let i = 0; i < (m[1] === 'done' ? 6 : 2); i++) {
+      await premLoad('sync');
+      if (m[1] === 'back' || (prem.plan && prem.plan.premium)) break;
+      await new Promise(r => setTimeout(r, 2000));
+    }
+    const now = !!(prem.plan && prem.plan.premium), pl = prem.plan || {};
+    let say = '';
+    if (m[1] === 'done') say = now ? (pl.status === 'trialing' ? 'Premium is on. Your free trial runs until ' + longDate(pl.until) + '.' : 'Premium is on. Thank you!') : 'Payment received. Premium turns on in a minute; refresh if it does not.';
+    else if (now !== was || pl.canceling !== wasCancel || pl.interval !== wasIv) say = !now ? 'Premium is off.' : pl.canceling ? 'Canceled. Premium stays on until ' + longDate(pl.until) + '.' : 'Your plan is updated.';
+    if (now !== was) { try { sessionStorage.setItem('iw.premMsg', say); localStorage.removeItem('iw.ai.' + session.user.id); } catch (e) {} location.replace(location.pathname + location.hash); return; }   // reload so AI and bank features pick up the change
+    clear(); if (say && window.toast) window.toast(say);
+  }
+
   /* ---- bank connections (Plaid): the app shows the card; this does the talking to the server and to Plaid ---- */
   const bankState = { loaded: false, enabled: false, cap: 0, mine: 0, items: [], busy: false, error: '', reconnect: '', last: '' };
   const BANK_ERR = {
-    plaid_not_enabled: 'Bank connections are not turned on for your account.',
+    plaid_not_enabled: 'Bank connections come with Premium.',
     plaid_cap_reached: 'You have used all the bank connections your account allows.',
     plaid_global_cap: 'The site has used all its free bank connections.',
     session_expired: 'Your sign-in expired. Sign in again.',
@@ -577,6 +692,7 @@ html.iwp-lock,html.iwp-lock body{overflow:hidden}
     session = s; hh = await fetchHH(); dataUid = budgetUid(hh, s); loadPrefs(s);
     try { localStorage.setItem('iw.lastUser', JSON.stringify({ id: s.user.id, email: s.user.email || '' })); } catch (e) {}
     const o = document.getElementById('iw-auth'); if (o) o.remove(); chip(); gear(); resolveReady(s);
+    setTimeout(premReturn, 300);
     if (navigator.onLine) setTimeout(bankStart, 800); else window.addEventListener('online', () => setTimeout(bankStart, 1500), { once: true });
     setTimeout(() => walkthrough(false), 600); offlinePill();
   }
@@ -679,7 +795,7 @@ html.iwp-lock,html.iwp-lock body{overflow:hidden}
     const aiKey = () => 'iw.ai.' + (session && session.user.id);
     fn.limits = async () => {
       if (aiOn === null) {
-        try { const p = await sb.from('profiles').select('ai_enabled').eq('id', session.user.id).maybeSingle(); if (p.error) throw p.error; aiOn = !!(p.data && p.data.ai_enabled); try { localStorage.setItem(aiKey(), aiOn ? '1' : '0'); } catch (e) {} }
+        try { const p = await sb.from('profiles').select('ai_enabled,sub_status,premium_until').eq('id', session.user.id).maybeSingle(); if (p.error) throw p.error; aiOn = !!(p.data && (p.data.ai_enabled || premActive(p.data))); try { localStorage.setItem(aiKey(), aiOn ? '1' : '0'); } catch (e) {} }
         catch (e) { try { aiOn = localStorage.getItem(aiKey()) === '1'; } catch (x) { aiOn = false; } }
       }
       return aiOn ? { images: { mediaTypes: MEDIA, maxCount: 20 }, text: true, enabled: true } : { images: null, text: false, enabled: false };

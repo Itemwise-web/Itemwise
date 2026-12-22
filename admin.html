@@ -2,24 +2,43 @@
 <title>Itemwise admin</title><meta name="robots" content="noindex">
 <style>body{font:15px/1.4 system-ui,sans-serif;background:#0f1419;color:#e8ecf1;margin:0;padding:20px;max-width:760px;margin:auto}
 input,button{font:inherit;padding:8px;border-radius:6px;border:1px solid #3a4452;background:#1a212b;color:#e8ecf1}button{cursor:pointer;background:#4f8cff;border:0;color:#fff}
+label{display:block;margin:8px 0}label input[type=number]{width:90px}.ok{color:#5bd68a}.bad{color:#ff7b7b}
 table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;border-bottom:1px solid #26303d;text-align:left}small{color:#9aa6b5}</style>
 <script src="config.js"></script><script src="supabase.js"></script></head><body>
-<h1>Who can use Claude features</h1><div id="m"></div><div id="t"></div><h2 style="margin-top:28px">Suggestions and ratings</h2><div id="f"></div>
+<h1>Itemwise admin</h1><h2>Premium</h2><div id="pb"><small>Loading…</small></div><h2 style="margin-top:28px">People</h2><div id="m"></div><div id="t"></div><h2 style="margin-top:28px">Suggestions and ratings</h2><div id="f"></div>
 <script>
 const cfg=window.ITEMWISE_CONFIG,sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
 const m=document.getElementById('m'),t=document.getElementById('t'),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function load(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session){m.innerHTML='<p>Sign in on the main Itemwise page first, then reload this page.</p>';return}
-  const {data,error}=await sb.from('profiles').select('id,email,is_admin,ai_enabled,ai_monthly_cap,plaid_enabled,plaid_item_cap,created_at').order('created_at');
+  const {data,error}=await sb.from('profiles').select('id,email,is_admin,ai_enabled,ai_monthly_cap,plaid_enabled,plaid_item_cap,sub_status,sub_interval,premium_until,cancel_at_period_end,created_at').order('created_at');
   const me=(data||[]).find(p=>p.id===session.user.id);
   if(error||!me||!me.is_admin){m.innerHTML='<p>This page is only for the admin account.</p>';return}
-  m.innerHTML='<p><small>Receipt reading and bank connections are off for new accounts until you turn them on here. Your Plaid free trial has a limit on total connections for everyone (shown on your Plaid dashboard), so keep each limit small. Photo reading also turns on Ask Itemwise and the Claude budget builder. Each photo read or question costs you money and counts toward the same monthly limit, which is a safety stop.</small></p>';
-  t.innerHTML='<table><tr><th>Email</th><th>Claude (photos, Ask)</th><th>Per month</th><th>Bank connections</th><th>Logins allowed</th><th></th></tr>'+data.map(p=>'<tr><td>'+esc(p.email||'')+(p.is_admin?' <small>(admin)</small>':'')+'</td><td><input type="checkbox" data-id="'+p.id+'" class="on" '+(p.ai_enabled?'checked':'')+'></td><td><input type="number" min="0" max="500" value="'+p.ai_monthly_cap+'" data-id="'+p.id+'" class="cap" style="width:80px"></td><td><input type="checkbox" data-id="'+p.id+'" class="pon" '+(p.plaid_enabled?'checked':'')+'></td><td><input type="number" min="0" max="10" value="'+(p.plaid_item_cap==null?2:p.plaid_item_cap)+'" data-id="'+p.id+'" class="pcap" style="width:70px"></td><td><button data-id="'+p.id+'" class="save">Save</button></td></tr>').join('')+'</table>';
+  m.innerHTML='<p><small>People with Premium get AI and bank connections automatically, with the limits set above. The switches below are for people you give it to for free (family, testers): turning on both Claude and Bank is free Premium. Receipt reading and bank connections are otherwise off for new accounts. Your Plaid free trial has a limit on total connections for everyone (shown on your Plaid dashboard), so keep each limit small. Photo reading also turns on Ask Itemwise and the Claude budget builder. Each photo read or question costs you money and counts toward the same monthly limit, which is a safety stop.</small></p>';
+  t.innerHTML='<table><tr><th>Email</th><th>Plan</th><th>Claude (photos, Ask)</th><th>Per month</th><th>Bank connections</th><th>Logins allowed</th><th></th></tr>'+data.map(p=>'<tr><td>'+esc(p.email||'')+(p.is_admin?' <small>(admin)</small>':'')+'</td><td>'+planCell(p)+'</td><td><input type="checkbox" data-id="'+p.id+'" class="on" '+(p.ai_enabled?'checked':'')+'></td><td><input type="number" min="0" max="500" value="'+p.ai_monthly_cap+'" data-id="'+p.id+'" class="cap" style="width:80px"></td><td><input type="checkbox" data-id="'+p.id+'" class="pon" '+(p.plaid_enabled?'checked':'')+'></td><td><input type="number" min="0" max="10" value="'+(p.plaid_item_cap==null?2:p.plaid_item_cap)+'" data-id="'+p.id+'" class="pcap" style="width:70px"></td><td><button data-id="'+p.id+'" class="save">Save</button></td></tr>').join('')+'</table>';
   t.querySelectorAll('.save').forEach(b=>b.onclick=async()=>{
     const id=b.dataset.id,on=t.querySelector('.on[data-id="'+id+'"]').checked,cap=Math.max(0,Math.min(500,+t.querySelector('.cap[data-id="'+id+'"]').value||0));
     const r=await sb.from('profiles').update({ai_enabled:on,ai_monthly_cap:cap,plaid_enabled:t.querySelector('.pon[data-id="'+id+'"]').checked,plaid_item_cap:Math.max(0,Math.min(10,+t.querySelector('.pcap[data-id="'+id+'"]').value||0))}).eq('id',id);b.textContent=r.error?'Failed':'Saved'});
-  loadFb(data);
+  loadFb(data);billing(session);
+}
+function planCell(p){
+  const live=['trialing','active','past_due'].includes(p.sub_status)&&(!p.premium_until||Date.parse(p.premium_until)>Date.now()-3*864e5);
+  if(live)return '<span class="ok">Premium</span><br><small>'+({trialing:'trial',active:p.sub_interval==='year'?'yearly':'monthly',past_due:'payment late'}[p.sub_status])+(p.cancel_at_period_end?', ends ':', to ')+esc(new Date(p.premium_until).toLocaleDateString())+'</small>';
+  if(p.ai_enabled&&p.plaid_enabled)return '<span class="ok">Free premium</span>';
+  return '<small>Free'+(p.sub_status==='canceled'?' (canceled)':'')+'</small>';
+}
+async function billing(session){
+  const pb=document.getElementById('pb');
+  const call=async(action)=>{try{const r=await fetch(cfg.SUPABASE_URL+'/functions/v1/billing',{method:'POST',headers:{'content-type':'application/json',apikey:cfg.SUPABASE_ANON_KEY,authorization:'Bearer '+session.access_token},body:JSON.stringify({action})});return {ok:r.ok,status:r.status,data:await r.json().catch(()=>({}))}}catch(e){return {ok:false,status:0,data:{code:'network'}}}};
+  const st=await call('status'),{data:set}=await sb.from('billing_settings').select('*').eq('id',1).maybeSingle();
+  const d=st.data||{},s=set||{};
+  const conn=!st.ok?'<p class="bad">The billing server piece is not answering.</p>':!d.configured?'<p class="bad"><b>Not connected to Stripe.</b></p><ol><li>Make a free account at stripe.com (stay in Test mode).</li><li>In Stripe: Developers → API keys → copy the <b>Secret key</b> (starts with sk_test_).</li><li>In Supabase: Edge Functions → Secrets → add <b>STRIPE_SECRET_KEY</b> with that value.</li><li>Come back here and press Connect.</li></ol>':'<p class="ok">Connected to Stripe in <b>'+(d.mode==='live'?'LIVE mode: real money':'test mode: no real money')+'</b>.</p>';
+  pb.innerHTML=conn+(d.configured?'<button id="bsetup">Connect / update Stripe</button> <small id="bmsg"></small>':'')+
+   '<div style="margin-top:14px"><label>Monthly price $ <input type="number" step="0.01" min="0.5" id="bm" value="'+((s.monthly_cents||499)/100).toFixed(2)+'"></label><label>Yearly price $ <input type="number" step="0.01" min="0.5" id="by" value="'+((s.yearly_cents||4900)/100).toFixed(2)+'"></label><label>Free trial days <input type="number" min="0" max="60" id="bt" value="'+(s.trial_days??14)+'"></label><label>AI uses per month with Premium <input type="number" min="0" max="500" id="ba" value="'+(s.premium_ai_cap??30)+'"></label><label>Bank logins with Premium <input type="number" min="0" max="10" id="bp" value="'+(s.premium_plaid_cap??3)+'"></label><label><input type="checkbox" id="bo" '+(s.open_to_all?'checked':'')+'> Offer Premium to everyone <small>(off: only you see Go Premium, for testing)</small></label><button id="bsave">Save Premium settings</button> <small id="bsmsg"></small></div>'+
+   '<p><small>People start, switch and cancel Premium themselves from Settings. Stripe tells the site, and Premium turns on and off on its own. A price change applies to new sign-ups; current subscribers keep their price.</small></p>';
+  const bs=document.getElementById('bsetup');if(bs)bs.onclick=async()=>{bs.disabled=true;const m=document.getElementById('bmsg');m.textContent='Working…';const r=await call('setup');bs.disabled=false;m.textContent=r.ok?'Done. Product, prices, billing page and webhook are set up.':'Failed: '+(r.data.code||r.status)+(r.data.detail?' ('+r.data.detail+')':'')};
+  document.getElementById('bsave').onclick=async()=>{const c=x=>Math.round((+document.getElementById(x).value||0)*100);const r=await sb.from('billing_settings').update({monthly_cents:Math.max(50,c('bm')),yearly_cents:Math.max(50,c('by')),trial_days:Math.max(0,Math.min(60,+document.getElementById('bt').value||0)),premium_ai_cap:Math.max(0,Math.min(500,+document.getElementById('ba').value||0)),premium_plaid_cap:Math.max(0,Math.min(10,+document.getElementById('bp').value||0)),open_to_all:document.getElementById('bo').checked,updated_at:new Date().toISOString()}).eq('id',1);document.getElementById('bsmsg').textContent=r.error?'Failed':'Saved'+(d.configured?'. Press Connect / update Stripe if you changed a price.':'.')};
 }
 async function loadFb(people){
   const f=document.getElementById('f'),who=id=>{const p=(people||[]).find(x=>x.id===id);return p?esc(p.email||'account'):'account'};
