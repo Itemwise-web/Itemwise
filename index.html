@@ -2378,7 +2378,7 @@ function venmoHTML(){
     out=`<div class="vmlist">${addHTML}${depHTML}${!adds.length&&!v.found.length?`<p class="meta" style="margin-top:8px">${v.done?'':'Nothing new in this statement.'}</p>`:''}${notes?`<p class="meta" style="margin-top:8px">${notes}</p>`:''}
       ${v.missing.length?`<p class="meta" style="margin-top:8px">No matching transfer for ${v.missing.map(id=>{const t=find(id);return t?`${fd(t.date)} ${fmt(-t.cents)}`:''}).join(', ')}. Check that the statement covers that month.</p>`:''}</div>`;
   }
-  return `<section class="card" style="margin-top:12px"><h3>Venmo statement</h3><p class="meta" style="margin:4px 0 8px">Bring in what happened in Venmo. ${more('On venmo.com, open <b>Statements</b>, pick the month, and choose <b>Download CSV</b>. Money you received and payments made from your Venmo balance are added as their own items. When you moved money to your bank, Itemwise matches that deposit to the payments behind it. Importing the same statement twice adds nothing.')}</p>
+  return `<section class="card" id="venmocard" style="margin-top:12px"><h3>Venmo statement</h3><p class="meta" style="margin:4px 0 8px">Bring in what happened in Venmo. ${more('On venmo.com, open <b>Statements</b>, pick the month, and choose <b>Download CSV</b>. Money you received and payments made from your Venmo balance are added as their own items. When you moved money to your bank, Itemwise matches that deposit to the payments behind it. Importing the same statement twice adds nothing.')}</p>
     <div class="actions"><label class="btn small" for="venmofile">Choose Venmo CSV</label><input type="file" id="venmofile" class="vh" accept=".csv,text/csv" aria-label="Venmo statement CSV">${S.demo?'<button class="btn small ghost" type="button" data-act="venmosample">Use a sample Venmo statement</button>':''}</div>${out}</section>`;
 }
 function venmoSample(){
@@ -2476,6 +2476,9 @@ function viewImport0(){
   return h;
 }
 function readCsv(){
+  /* a Venmo statement put in the bank-file import goes to the Venmo reader instead */
+  const vm=parseVenmo(imp.text||'');
+  if(vm&&vm.length){const text=imp.text;imp=null;venmoRead(text);goView('import');setTimeout(()=>{const e=document.getElementById('venmocard');if(e)e.scrollIntoView({block:'start',behavior:'smooth'})},150);toast('That is a Venmo statement, so it opened in the Venmo import below.');return}
   const rows=parseCSV(imp.text||'');
   if(rows.length<1){toast('That file looks empty.');imp.rows=null;render();return}
   const map=guessMapping(rows);
