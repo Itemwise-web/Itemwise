@@ -437,7 +437,7 @@ table.prev td.r,table.prev th.r{text-align:right}
 .txedit{grid-column:1/-1;margin:8px 0 6px;padding:12px;border:1px solid var(--accent);border-radius:14px;display:flex;flex-direction:column;gap:10px;font-size:14px}
 .txedit .rvchips{margin:0}.txedit .rvchip[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:1px}
 .tel{display:flex;align-items:center;gap:10px;justify-content:space-between}.tel select{flex:1;max-width:60%}.tel .splamt{max-width:140px}
-.vmlist{margin-top:10px;display:flex;flex-direction:column;gap:10px}.vmdep{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.vmhead{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:4px}.vmrow{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:3px 0}.dslabel{margin:8px 0 2px}
+.vmrow .pos{color:var(--ok)}.vmlist{margin-top:10px;display:flex;flex-direction:column;gap:10px}.vmdep{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.vmhead{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:4px}.vmrow{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:3px 0}.dslabel{margin:8px 0 2px}
 .swcard{max-width:620px;margin:8px auto 24px;padding:20px}.swcard h2{margin:10px 0 4px;font-size:24px}
 .swhead{display:flex;justify-content:space-between;align-items:center}.swdots{display:flex;gap:6px}.swdot{width:28px;height:6px;border-radius:99px;background:var(--line)}.swdot.on{background:var(--accent)}.swdot.done{background:var(--ok)}
 .swinc{display:grid;grid-template-columns:1fr 150px 32px;gap:8px;align-items:center;margin:10px 0}.swinc input{width:100%;box-sizing:border-box}
@@ -1793,7 +1793,7 @@ function viewReview(inline){
   const splitHTML=t=>{const tot=-t.cents,rs=dsplit.rows,used=sum(rs.map(r=>{const c=parseMoney(r.amt);return Number.isNaN(c)?0:c})),left=tot-used;
     return `<div class="panel" style="margin:8px 0"><div class="meta">Split ${fmt(tot)} from ${esc(niceName(t.desc))}. Each part can go back to a category it paid back, or count as extra money.</div>${rs.map((r,i)=>`${r.label?`<div class="meta dslabel">${esc(r.label)}</div>`:''}<div class="incrow" style="flex-wrap:wrap;border-top:0"><select data-dsc="${i}" aria-label="Where part ${i+1} goes">${dOpts(r.cat)}</select><span>$<input type="number" min="0" step="0.01" data-dsa="${i}" value="${esc(r.amt)}" placeholder="0.00" style="width:100px" aria-label="Amount for part ${i+1}"> <button class="btn small ghost" type="button" data-act="dsrm" data-i="${i}" aria-label="Remove part ${i+1}">×</button></span></div>`).join('')}<div class="meta" style="margin:6px 0">${left===0?'Fully placed.':(left>0?fmt(left)+' left to place.':fmt(-left)+' too much.')}</div><div class="actions"><button class="btn small" type="button" data-act="dsadd">Add a part</button><button class="btn small" type="button" data-act="dsrest">Rest to extra money</button><button class="btn small primary" type="button" data-act="dssave">Save split</button><button class="btn small ghost" type="button" data-act="dscancel">Cancel</button></div></div>`};
   const pinRow=t=>`<div class="incrow" style="flex-wrap:wrap"><span>${fd(t.date)} · ${esc(niceName(t.desc))} · <b>${fmt(-t.cents)}</b></span><span>${dsplit&&dsplit.id===t.id?'':`<select id="dq-${t.id}" aria-label="Where this money goes">${dOpts('')}</select> <button class="btn small primary" type="button" data-act="depassign" data-id="${t.id}">Assign all</button> <button class="btn small" type="button" data-act="depsplit" data-id="${t.id}">Split</button> <button class="btn small ghost" type="button" data-act="ignoredep" data-id="${t.id}">Not income</button>`}</span></div>${dsplit&&dsplit.id===t.id?splitHTML(t):''}`;
-  const pHTML=pin.length?`<section class="card" style="margin-bottom:16px"><h3>Money in to sort (${pin.length})</h3><p class="meta" style="margin:4px 0 8px">Paid back, or a payment? Pick where it goes. ${more('A category means it paid you back for something in that budget. <b>Extra money</b> adds to your income without being assigned. Venmo often pays out several things at once, so use <b>Split</b> to divide one deposit.')}</p>${pin.some(t=>/VENMO/i.test(t.desc))&&!dsplit?`<p class="meta" style="margin:0 0 8px">Venmo deposit made of several payments? <a href="#import">Import your Venmo statement</a> to see which ones.</p>`:''}${pin.map(pinRow).join('')}${dispAsk&&dispAsk.m?dispFormHTML(dispAsk.m,true):''}</section>`:'';
+  const pHTML=pin.length?`<section class="card" style="margin-bottom:16px"><h3>Money in to sort (${pin.length})</h3><p class="meta" style="margin:4px 0 8px">Paid back, or a payment? Pick where it goes. ${more('A category means it paid you back for something in that budget. <b>Extra money</b> adds to your income without being assigned. Venmo often pays out several things at once, so use <b>Split</b> to divide one deposit.')}</p>${pin.some(t=>!t.vid&&/VENMO/i.test(t.desc))&&!dsplit?`<p class="meta" style="margin:0 0 8px">Venmo deposit made of several payments? <a href="#import">Import your Venmo statement</a> to see which ones.</p>`:''}${pin.map(pinRow).join('')}${dispAsk&&dispAsk.m?dispFormHTML(dispAsk.m,true):''}</section>`:'';
   if(items.length&&items.every(t=>rvSkip.has(t.id)))rvSkip=new Set();
   const q=items.filter(t=>!rvSkip.has(t.id)).concat(items.filter(t=>rvSkip.has(t.id)));
   const cards=items.length?((rvAll?`<div class="stack">${items.map(cardHTML).join('')}</div>`:rvCardHTML(q[0],items.length))+(items.length>1?`<div class="actions"><button class="btn small ghost" type="button" data-act="rvall">${rvAll?'Back to one at a time':'See all '+items.length+' as a list'}</button></div>`:'')):(guesses.length||pin.length?'':`<div class="empty">All caught up.</div>`);
@@ -2293,17 +2293,23 @@ function parseVenmo(text){
   const hi=rows.findIndex(r=>r.some(c=>/^\s*datetime\s*$/i.test(c))&&r.some(c=>/amount \(total\)/i.test(c)));
   if(hi<0)return null;
   const h=rows[hi].map(x=>String(x).trim().toLowerCase()),col=n=>h.indexOf(n);
-  const iD=col('datetime'),iT=col('type'),iS=col('status'),iN=col('note'),iF=col('from'),iTo=col('to'),iA=h.findIndex(x=>x.startsWith('amount (total)'));
-  const out=[];
+  const iD=col('datetime'),iT=col('type'),iS=col('status'),iN=col('note'),iF=col('from'),iTo=col('to'),iA=h.findIndex(x=>x.startsWith('amount (total)')),iId=col('id'),iFs=col('funding source'),iEnd=col('ending balance');
+  const money=x=>{const a=String(x||'').replace(/[\s$,]/g,'').replace(/^\+/,'');return a?Math.round(parseFloat(a)*100):NaN};
+  const out=[];let end=null;
   rows.slice(hi+1).forEach(r=>{
-    const dt=String(r[iD]||'').trim();if(!/^\d{4}-\d{2}-\d{2}/.test(dt))return;
-    const a=String(r[iA]||'').replace(/[\s$,]/g,'').replace(/^\+/,''),v=Math.round(parseFloat(a)*100);if(!Number.isFinite(v)||!v)return;
-    out.push({dt,date:dt.slice(0,10),type:String(r[iT]||'').trim(),status:String(r[iS]||'').trim(),note:String(r[iN]||'').trim(),from:String(r[iF]||'').trim(),to:String(r[iTo]||'').trim(),cents:v});
+    const dt=String(r[iD]||'').trim();
+    if(!/^\d{4}-\d{2}-\d{2}/.test(dt)){if(iEnd>=0&&Number.isFinite(money(r[iEnd])))end=money(r[iEnd]);return}   /* the closing line carries the ending balance */
+    const v=money(r[iA]);if(!Number.isFinite(v)||!v)return;
+    out.push({id:iId>=0?String(r[iId]||'').trim():'',dt,date:dt.slice(0,10),type:String(r[iT]||'').trim(),status:String(r[iS]||'').trim(),note:String(r[iN]||'').trim(),from:String(r[iF]||'').trim(),to:String(r[iTo]||'').trim(),fund:iFs>=0?String(r[iFs]||'').trim():'',cents:v});
   });
-  return out.sort((x,y)=>x.dt.localeCompare(y.dt));
+  out.sort((x,y)=>x.dt.localeCompare(y.dt));out.end=end;return out;
 }
 const vmTransfer=r=>/transfer/i.test(r.type)&&r.cents<0;
 const vmIn=r=>r.cents>0&&!/transfer/i.test(r.type)&&!/fail|cancel|declin|pending/i.test(r.status);
+const vmOk=r=>!/transfer/i.test(r.type)&&!/fail|cancel|declin|pending|refund/i.test(r.status);
+const vmFromBalance=r=>!r.fund||/venmo balance/i.test(r.fund);   /* paid with a bank or card: that charge comes in with the bank file */
+const vmKey=r=>r.id||(r.dt+'|'+r.cents+'|'+r.from+'|'+r.to);
+const vmHave=k=>S.txs.some(t=>t.vid===k)||(S.dismissed||[]).some(t=>t.vid===k);
 /* the payments that make up one transfer: everything received since the transfer before it, or the exact combination that adds up */
 function vmParts(list,tr){
   const prev=list.filter(r=>vmTransfer(r)&&r.dt<tr.dt).pop();
@@ -2317,17 +2323,44 @@ function vmParts(list,tr){
 function venmoRead(text){
   const list=parseVenmo(text);
   if(!list){venmoImp={err:'That does not look like a Venmo statement. On venmo.com, open Statements and choose Download CSV.'};render();return}
-  const deps=S.txs.filter(t=>moneyInOpen(t)&&/VENMO/i.test(t.desc)).sort(byDate);
+  const deps=S.txs.filter(t=>moneyInOpen(t)&&!t.vid&&/VENMO/i.test(t.desc)).sort(byDate);   /* bank deposits from Venmo, not the Venmo items themselves */
   const used=new Set(),found=[],missing=[];
   deps.forEach(t=>{
     const amt=-t.cents,td=new Date(t.date).getTime();
     const tr=list.filter(r=>vmTransfer(r)&&-r.cents===amt&&!used.has(r)&&new Date(r.date).getTime()<=td+864e5&&td-new Date(r.date).getTime()<=8*864e5).sort((a,b)=>b.dt.localeCompare(a.dt))[0];
     if(!tr){missing.push(t.id);return}
-    used.add(tr);const p=vmParts(list,tr);found.push({id:t.id,parts:p.parts.map(r=>({date:r.date,who:r.from,note:r.note,cents:r.cents})),exact:p.exact});
+    used.add(tr);const p=vmParts(list,tr);
+    found.push({id:t.id,parts:p.parts.map(r=>({date:r.date,who:r.from,note:r.note,cents:r.cents,key:vmKey(r)})),exact:p.exact,already:p.exact&&p.parts.length>0&&p.parts.every(r=>vmHave(vmKey(r)))});
   });
-  venmoImp={found,missing,rows:list.length,deps:deps.length};render();
+  /* everything else is activity inside Venmo itself: add it as its own charges and money in */
+  const inSplit=new Set(found.flatMap(f=>f.already?[]:f.parts.map(p=>p.key)));
+  const add=[],skipBank=[];let dup=0;
+  list.forEach(r=>{
+    if(!vmOk(r))return;const k=vmKey(r);
+    if(inSplit.has(k))return;
+    if(vmHave(k)){dup++;return}
+    if(r.cents<0&&!vmFromBalance(r)){skipBank.push(r);return}
+    add.push({key:k,date:r.date,cents:r.cents,who:r.cents>0?r.from:r.to,note:r.note,cat:r.cents<0?venmoGuess(r.note):''});
+  });
+  venmoImp={found,missing,rows:list.length,deps:deps.length,add,skipBank,dup,end:list.end};render();
 }
 function venmoGuess(note){const cats=S.cats.filter(c=>!catHidden(c,todayKey)&&!isSav(groupOf(c))),N=String(note||'').toUpperCase();const sg=(typeof SUGGEST!=='undefined'?SUGGEST:[]).find(([re,c])=>re.test(N)&&cats.includes(c));if(sg)return sg[1];if(/\b(DINNER|LUNCH|BREAKFAST|BRUNCH|FOOD|DRINKS?)\b/.test(N)){const r=cats.find(c=>/restaurant|dining|eat/i.test(c));if(r)return r}if(/\b(TICKETS?|CONCERT|MOVIE|GAME)\b/.test(N)){const f=cats.find(c=>/^fun$|entertain/i.test(c));if(f)return f}return guessCat(note||'',{},'',cats).cat||''}
+function venmoAdd(){
+  const v=venmoImp;if(!v||!v.add||!v.add.length)return;const snap=snapshot();let n=0;
+  v.add.forEach(a=>{
+    if(vmHave(a.key))return;
+    const t={id:++S.seq,date:a.date,desc:(a.cents>0?'VENMO FROM ':'VENMO TO ')+(a.who||'SOMEONE').toUpperCase()+(a.note?' · '+a.note:''),cents:-a.cents,manual:false,vid:a.key,noRule:true,src:'venmo'};
+    Object.assign(t,evaluateTx(t,S));
+    if(t.cents>0&&a.cat&&S.cats.includes(a.cat)&&(t.status==='review'||t.status==='guess')){t.status='guess';t.allocations=[{cat:a.cat,cents:t.cents}]}
+    S.txs.push(t);n++;
+  });
+  const va=accts().find(x=>/venmo/i.test(x.name)&&!x.sync);
+  if(va&&Number.isFinite(v.end)){va.cents=v.end;va.upd=todayISO}
+  const ins=v.add.filter(a=>a.cents>0).length,outs=n-ins;
+  venmoImp=Object.assign({},v,{add:[],done:n});commit();
+  toast(`Added ${n} Venmo item${n===1?'':'s'}: ${ins} money in to sort, ${outs} charge${outs===1?'':'s'} to review.${va&&Number.isFinite(v.end)?` ${va.name} balance set to ${fmt(v.end)}.`:''}`,snap);
+}
+function venmoMoved(id){const t=find(id);if(!t)return;const snap=snapshot();t.status='transfer';t.allocations=[];venmoImp.found=venmoImp.found.filter(f=>f.id!==id);commit();toast('Marked as money moved from Venmo. The payments were already added.',snap)}
 function venmoSplit(id){
   const f=venmoImp&&venmoImp.found.find(x=>x.id===id),t=find(id);if(!f||!t)return;
   const rows=f.parts.map(p=>({cat:venmoGuess(p.note),amt:(p.cents/100).toFixed(2),label:`${p.who||'Someone'}${p.note?' · '+p.note:''}`}));
@@ -2338,15 +2371,18 @@ function venmoHTML(){
   const v=venmoImp;let out='';
   if(v&&v.err)out=`<div class="status bad" role="alert" style="margin-top:8px"><span>${esc(v.err)}</span></div>`;
   else if(v){
-    if(!v.deps)out=`<p class="meta" style="margin-top:8px">Read ${v.rows} Venmo lines, but there are no Venmo deposits waiting to be sorted.</p>`;
-    else out=`<div class="vmlist">${v.found.map(f=>{const t=find(f.id);if(!t)return '';return `<div class="vmdep"><div class="vmhead"><span><b>${fd(t.date)} · ${fmt(-t.cents)}</b> <span class="meta">${f.parts.length} payment${f.parts.length===1?'':'s'}${f.exact?'':' · some of it not matched'}</span></span><button class="btn small primary" type="button" data-act="venmosplit" data-id="${t.id}">Split this deposit</button></div>${f.parts.map(p=>`<div class="vmrow"><span>${esc(p.who||'Someone')}${p.note?` <span class="meta">· ${esc(p.note)}</span>`:''}</span><span class="mono">${fmt(p.cents)}</span></div>`).join('')}</div>`}).join('')}
+    const adds=v.add||[],ins=adds.filter(a=>a.cents>0),outs=adds.filter(a=>a.cents<0);
+    const addHTML=adds.length?`<div class="vmdep"><div class="vmhead"><span><b>Activity in your Venmo</b> <span class="meta">${ins.length?`${ins.length} received`:''}${ins.length&&outs.length?' · ':''}${outs.length?`${outs.length} paid from your Venmo balance`:''}</span></span><button class="btn small primary" type="button" data-act="venmoadd">Add ${adds.length}</button></div>${adds.map(a=>`<div class="vmrow"><span>${a.cents>0?'From':'To'} ${esc(a.who||'someone')}${a.note?` <span class="meta">· ${esc(a.note)}</span>`:''}${a.cat?` <span class="pill">${esc(a.cat)}</span>`:''}</span><span class="mono ${a.cents>0?'pos':''}">${a.cents>0?'+':''}${fmt(Math.abs(a.cents))}</span></div>`).join('')}<p class="meta" style="margin:6px 0 0">Money you received goes to <b>Money in to sort</b>, so you can count it as Extra money or put it back in a category (like a friend paying you back for lunch). Payments you made go to Review.</p></div>`:'';
+    const notes=[v.done?`Added ${v.done} Venmo item${v.done===1?'':'s'}.`:'',v.dup?`${v.dup} already added before, skipped.`:'',(v.skipBank||[]).length?`${v.skipBank.length} paid with your bank or card, skipped: ${v.skipBank.length===1?'it comes':'they come'} in with your bank file.`:'',Number.isFinite(v.end)?`Venmo balance at the end of the statement: <b>${fmt(v.end)}</b>.`:''].filter(Boolean).join(' ');
+    const depHTML=v.found.map(f=>{const t=find(f.id);if(!t)return '';return `<div class="vmdep"><div class="vmhead"><span><b>Bank deposit ${fd(t.date)} · ${fmt(-t.cents)}</b> <span class="meta">${f.already?'payments already added':`${f.parts.length} payment${f.parts.length===1?'':'s'}${f.exact?'':' · some of it not matched'}`}</span></span>${f.already?`<button class="btn small primary" type="button" data-act="venmomoved" data-id="${t.id}">Mark as moved money</button>`:`<button class="btn small primary" type="button" data-act="venmosplit" data-id="${t.id}">Split this deposit</button>`}</div>${f.parts.map(p=>`<div class="vmrow"><span>${esc(p.who||'Someone')}${p.note?` <span class="meta">· ${esc(p.note)}</span>`:''}</span><span class="mono">${fmt(p.cents)}</span></div>`).join('')}</div>`}).join('');
+    out=`<div class="vmlist">${addHTML}${depHTML}${!adds.length&&!v.found.length?`<p class="meta" style="margin-top:8px">${v.done?'':'Nothing new in this statement.'}</p>`:''}${notes?`<p class="meta" style="margin-top:8px">${notes}</p>`:''}
       ${v.missing.length?`<p class="meta" style="margin-top:8px">No matching transfer for ${v.missing.map(id=>{const t=find(id);return t?`${fd(t.date)} ${fmt(-t.cents)}`:''}).join(', ')}. Check that the statement covers that month.</p>`:''}</div>`;
   }
-  return `<section class="card" style="margin-top:12px"><h3>Venmo statement</h3><p class="meta" style="margin:4px 0 8px">See which payments make up each Venmo deposit. ${more('On venmo.com, open <b>Statements</b>, pick the month, and choose <b>Download CSV</b>. Itemwise matches each transfer to your bank with the payments you received before it, then fills in a split for you to check.')}</p>
+  return `<section class="card" style="margin-top:12px"><h3>Venmo statement</h3><p class="meta" style="margin:4px 0 8px">Bring in what happened in Venmo. ${more('On venmo.com, open <b>Statements</b>, pick the month, and choose <b>Download CSV</b>. Money you received and payments made from your Venmo balance are added as their own items. When you moved money to your bank, Itemwise matches that deposit to the payments behind it. Importing the same statement twice adds nothing.')}</p>
     <div class="actions"><label class="btn small" for="venmofile">Choose Venmo CSV</label><input type="file" id="venmofile" class="vh" accept=".csv,text/csv" aria-label="Venmo statement CSV">${S.demo?'<button class="btn small ghost" type="button" data-act="venmosample">Use a sample Venmo statement</button>':''}</div>${out}</section>`;
 }
 function venmoSample(){
-  const t=S.txs.find(x=>moneyInOpen(x)&&/VENMO/i.test(x.desc));if(!t){toast('The demo has no Venmo deposit waiting.');return}
+  const t=S.txs.find(x=>moneyInOpen(x)&&!x.vid&&/VENMO/i.test(x.desc));if(!t){toast('The demo has no Venmo deposit waiting.');return}
   const d0=new Date(t.date+'T12:00:00'),dd=n=>{const d=new Date(d0.getTime()-n*864e5);return d.toISOString().slice(0,10)};
   const amt=-t.cents,a1=Math.round(amt*0.6/100)*100,a2=amt-a1;
   venmoRead(`Account Statement - (@sam-demo)\n,ID,Datetime,Type,Status,Note,From,To,Amount (total),Amount (fee),Funding Source,Destination\n,1001,${dd(20)}T19:02:11,Standard Transfer,Issued,,,,- $40.00,,,Demo Bank\n,1002,${dd(6)}T20:15:02,Payment,Complete,Pizza night 🍕,Alex Rivera,Sam Demo,+ $${(a1/100).toFixed(2)},,,Venmo balance\n,1003,${dd(4)}T09:40:55,Payment,Complete,Concert tickets,Jordan Lee,Sam Demo,+ $${(a2/100).toFixed(2)},,,Venmo balance\n,1004,${dd(3)}T12:00:00,Payment,Complete,Coffee,Sam Demo,Casey Park,- $6.00,,Venmo balance,\n,1005,${dd(1)}T08:00:00,Standard Transfer,Issued,,,,- $${(amt/100).toFixed(2)},,,Demo Bank\n`);
@@ -3907,6 +3943,8 @@ document.addEventListener('click',e=>{
       if(a&&a.id){const t=S.txs.find(x=>x.id===a.id);if(t&&t.cents<0){applyDeposit(t.id,a.rows||[{cat:DISP,cents:-t.cents}]);break}}
       commit();toast(`Expecting ${fmt(c)} of extra money in ${monthLabel(m)}.`,snap);break}
     case 'depassign':{const t=S.txs.find(x=>x.id===+b.dataset.id);if(!t)break;const v=$('#dq-'+t.id).value;if(!v){toast('Choose where this money goes.');break}applyDeposit(t.id,[{cat:v,cents:-t.cents}]);break}
+    case 'venmoadd':venmoAdd();break;
+    case 'venmomoved':venmoMoved(+b.dataset.id);break;
     case 'venmosplit':venmoSplit(+b.dataset.id);break;
     case 'venmosample':venmoSample();break;
     case 'swnext':{swSync();if(sw.step===1){if(!(swInc()>0)){toast('Enter what comes in each month, like 3200.');break}sw.amts=null}sw.step++;render();window.scrollTo(0,0);break}
